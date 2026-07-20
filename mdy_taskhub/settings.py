@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -76,6 +76,9 @@ if os.environ.get("DATABASE_URL"):  # postgres://usuario:clave@host:puerto/based
             "PORT": _db.port or 5432,
         }
     }
+    _sslmode = parse_qs(_db.query).get("sslmode", [None])[0]
+    if _sslmode:  # Neon y similares exigen sslmode=require
+        DATABASES["default"]["OPTIONS"] = {"sslmode": _sslmode}
 else:
     DATABASES = {
         "default": {

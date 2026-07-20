@@ -16,11 +16,8 @@ services:
         value: admin
       - key: DJANGO_SUPERUSER_PASSWORD
         generateValue: true
+      # Pega aquí (en el dashboard de Render) la connection string de tu
+      # Postgres gratuito de Neon (neon.tech) — no expira, a diferencia
+      # del Postgres free de Render que se borra a los 90 días
       - key: DATABASE_URL
-        fromDatabase:
-          name: taskhub-db
-          property: connectionString
-
-databases:
-  - name: taskhub-db
-    plan: free
+        sync: false

@@ -22,11 +22,17 @@ variables de entorno + superusuario inicial):
    → `DJANGO_SUPERUSER_PASSWORD` (cámbiala luego desde el panel admin de la app).
 4. Crea los usuarios del equipo desde `/admin/` (usuarios + perfil con rol/equipo).
 
-Notas del plan gratuito de Render: el servicio se "duerme" tras 15 min sin uso (el
-primer acceso tarda ~30 s en despertar) y la base Postgres gratuita expira a los 90
-días — para uso serio del equipo conviene el plan Starter. La sincronización horaria
-de calendarios (`sync_calendars`) requiere un Cron Job (de pago en Render); mientras
-tanto el botón 🔄 Sync manual cubre la necesidad.
+### Cómo mantener todo gratis (sin límite de 90 días)
+
+- **Base de datos**: crea un proyecto gratuito en https://neon.tech (Postgres 0.5 GB,
+  sin expiración), copia su connection string (incluye `?sslmode=require`) y pégala
+  como `DATABASE_URL` cuando Render la pida al aplicar el blueprint.
+- **Evitar que se duerma**: el free tier de Render duerme el servicio tras 15 min sin
+  uso. Crea un monitor HTTP gratuito en https://uptimerobot.com apuntando a la URL de
+  la app cada 5 minutos y quedará siempre despierta (las 750 h/mes gratuitas cubren
+  el mes completo de un solo servicio).
+- La sincronización horaria de calendarios (`sync_calendars`) requiere un Cron Job
+  (de pago en Render); mientras tanto el botón 🔄 Sync manual cubre la necesidad.
 
 ## Opción B: Servidor Windows interno
 
