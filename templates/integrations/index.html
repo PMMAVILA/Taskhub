@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Integraciones — MDY TaskHub{% endblock %}
+{% block content %}
+<h2 class="text-2xl font-bold text-slate-800 mb-2">🔗 Integraciones</h2>
+<p class="text-sm text-slate-500 mb-6">Conecta tus calendarios externos: los eventos aparecen en tu agenda automáticamente.</p>
+
+{% if messages %}
+<div class="mb-4 space-y-2 max-w-3xl">
+  {% for m in messages %}
+  <p class="text-sm rounded-lg px-4 py-2 {% if m.tags == 'success' %}bg-emerald-50 text-emerald-700{% elif m.tags == 'warning' %}bg-amber-50 text-amber-700{% else %}bg-red-50 text-red-700{% endif %}">{{ m }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-5xl">
+  <!-- Calendarios ICS -->
+  <div class="bg-white rounded-xl shadow p-5">
+    <h3 class="font-semibold text-slate-700 mb-1">📅 Google Calendar / Outlook-Teams</h3>
+    <p class="text-xs text-slate-500 mb-4">
+      Pega la <b>dirección secreta en formato iCal</b> de tu calendario.
+      En Google: Configuración del calendario → "Dirección secreta en formato iCal".
+      En Outlook/Teams: Configuración → Calendario compartido → publicar calendario (ICS).
+    </p>
+    {% for feed in feeds %}
+    <div class="border border-slate-200 rounded-lg p-3 mb-2">
+      <div class="flex justify-between items-center gap-2">
+        <div>
+          <p class="text-sm font-medium text-slate-700">{{ feed.name }}
+            <span class="text-xs text-slate-400">· {{ feed.get_kind_display }}</span></p>
+          <p class="text-xs {% if feed.last_error %}text-red-600{% else %}text-slate-400{% endif %}">
+            {% if feed.last_error %}⚠ {{ feed.last_error|truncatechars:60 }}
+            {% elif feed.last_synced %}Sincronizado {{ feed.last_synced|date:"d/m H:i" }} · {{ feed.events.count }} eventos
+            {% else %}Sin sincronizar{% endif %}</p>
+        </div>
+        <div class="flex gap-1 shrink-0">
+          <form method="post" action="{% url 'integrations:sync_feed' feed.pk %}">{% csrf_token %}
+            <button class="text-xs px-2 py-1 rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100">🔄 Sync</button>
+          </form>
+          <form method="post" action="{% url 'integrations:delete_feed' feed.pk %}"
+                onsubmit="return confirm('¿Desconectar este calendario?')">{% csrf_token %}
+            <button class="text-xs px-2 py-1 rounded bg-red-50 text-red-600 hover:bg-red-100">✕</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <p class="text-sm text-slate-400 mb-3">No hay calendarios conectados.</p>
+    {% endfor %}
+
+    <details class="mt-3">
+      <summary class="cursor-pointer text-sm font-medium text-indigo-600">+ Conectar calendario</summary>
+      <form method="post" action="{% url 'integrations:add_feed' %}" class="mt-3 space-y-2 text-sm">
+        {% csrf_token %}
+        {% for field in feed_form %}
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-0.5">{{ field.label }}</label>
+          {{ field }}
+        </div>
+        {% endfor %}
+        <button class="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg py-1.5">
+          Conectar y sincronizar</button>
+      </form>
+    </details>
+  </div>
+
+  <!-- Notion -->
+  <div class="bg-white rounded-xl shadow p-5">
+    <h3 class="font-semibold text-slate-700 mb-1">⬛ Notion</h3>
+    <p class="text-xs text-slate-500 mb-4">
+      Crea una <b>integración interna</b> en notion.so/my-integrations, compártela con tu base
+      de datos, y pega aquí el token y el ID de la base. Los elementos con fecha se importan a tu agenda.
+    </p>
+    {% if notion %}
+    <div class="border border-slate-200 rounded-lg p-3 mb-3">
+      <p class="text-sm font-medium text-slate-700">Base conectada: <code class="text-xs">{{ notion.database_id|truncatechars:20 }}</code></p>
+      <p class="text-xs {% if notion.last_error %}text-red-600{% else %}text-slate-400{% endif %}">
+        {% if notion.last_error %}⚠ {{ notion.last_error|truncatechars:60 }}
+        {% elif notion.last_synced %}Sincronizado {{ notion.last_synced|date:"d/m H:i" }}
+        {% else %}Sin sincronizar{% endif %}</p>
+      <div class="flex gap-1 mt-2">
+        <form method="post" action="{% url 'integrations:sync_notion' %}">{% csrf_token %}
+          <button class="text-xs px-2 py-1 rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100">🔄 Sync</button>
+        </form>
+        <form method="post" action="{% url 'integrations:delete_notion' %}"
+              onsubmit="return confirm('¿Desconectar Notion?')">{% csrf_token %}
+          <button class="text-xs px-2 py-1 rounded bg-red-50 text-red-600 hover:bg-red-100">✕ Desconectar</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+    <details {% if not notion %}open{% endif %}>
+      <summary class="cursor-pointer text-sm font-medium text-indigo-600">
+        {% if notion %}Editar conexión{% else %}+ Conectar Notion{% endif %}</summary>
+      <form method="post" action="{% url 'integrations:save_notion' %}" class="mt-3 space-y-2 text-sm">
+        {% csrf_token %}
+        {% for field in notion_form %}
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-0.5">{{ field.label }}</label>
+          {{ field }}
+        </div>
+        {% endfor %}
+        <button class="w-full bg-slate-800 hover:bg-slate-900 text-white rounded-lg py-1.5">
+          Guardar y sincronizar</button>
+      </form>
+    </details>
+  </div>
+</div>
+<style>
+  main form input, main form select { width: 100%; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.3rem 0.5rem; }
+</style>
+{% endblock %}

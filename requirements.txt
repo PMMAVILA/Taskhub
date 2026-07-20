@@ -1,2 +1,6 @@
 django>=5.0
 django-htmx
+whitenoise
+gunicorn; sys_platform != "win32"
+waitress; sys_platform == "win32"
+psycopg[binary]; sys_platform != "win32"

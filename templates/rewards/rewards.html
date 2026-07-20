@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Recompensas — MDY TaskHub{% endblock %}
+{% block content %}
+<h2 class="text-2xl font-bold text-slate-800 mb-2">🏆 Recompensas</h2>
+<p class="text-sm text-slate-500 mb-6">Puntos por tarea completada: Alta 15 · Media 10 · Baja 5 · Bono puntualidad +5</p>
+
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+  <div class="bg-white rounded-xl shadow p-5">
+    <p class="text-sm text-slate-500">Puntos hoy</p>
+    <p class="text-3xl font-bold text-indigo-600">{{ points.today }}</p>
+  </div>
+  <div class="bg-white rounded-xl shadow p-5">
+    <p class="text-sm text-slate-500">Esta semana</p>
+    <p class="text-3xl font-bold text-indigo-600">{{ points.week }}</p>
+  </div>
+  <div class="bg-white rounded-xl shadow p-5">
+    <p class="text-sm text-slate-500">Total histórico</p>
+    <p class="text-3xl font-bold text-slate-700">{{ points.total }}</p>
+  </div>
+  <div class="bg-gradient-to-br from-orange-400 to-red-500 rounded-xl shadow p-5 text-white">
+    <p class="text-sm opacity-90">Racha actual</p>
+    <p class="text-3xl font-bold">🔥 {{ streak }} día{{ streak|pluralize }}</p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <div class="bg-white rounded-xl shadow p-5">
+    <h3 class="font-semibold text-slate-700 mb-4">Insignias</h3>
+    <div class="grid grid-cols-2 gap-3">
+      {% for b in badges %}
+      <div class="rounded-lg border p-3 {% if b.earned %}border-amber-300 bg-amber-50{% else %}border-slate-200 bg-slate-50 opacity-50{% endif %}">
+        <p class="text-2xl">{{ b.icon }}</p>
+        <p class="text-sm font-semibold text-slate-700">{{ b.name }}</p>
+        <p class="text-xs text-slate-500">{{ b.desc }}</p>
+        {% if b.earned %}<p class="text-[10px] font-semibold text-amber-600 mt-1">✓ CONSEGUIDA</p>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl shadow p-5">
+    <h3 class="font-semibold text-slate-700 mb-4">Ranking semanal del equipo</h3>
+    <ol class="space-y-2">
+      {% for row in leaderboard %}
+      <li class="flex items-center gap-3 p-2 rounded-lg {% if row.user == user %}bg-indigo-50 ring-1 ring-indigo-200{% endif %}">
+        <span class="w-8 text-center font-bold {% if forloop.counter == 1 %}text-2xl{% else %}text-slate-400{% endif %}">
+          {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
+        </span>
+        <div class="flex-1">
+          <p class="text-sm font-medium text-slate-700">{{ row.user.get_full_name|default:row.user.username }}</p>
+          <p class="text-xs text-slate-400">{{ row.count }} tarea{{ row.count|pluralize }} esta semana
+            {% if row.streak %} · 🔥 {{ row.streak }}{% endif %}</p>
+        </div>
+        <span class="font-bold text-indigo-600">{{ row.points }} pts</span>
+      </li>
+      {% empty %}
+      <li class="text-sm text-slate-400">Sin datos todavía.</li>
+      {% endfor %}
+    </ol>
+  </div>
+</div>
+{% endblock %}

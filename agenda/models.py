@@ -20,6 +20,9 @@ class CalendarEvent(models.Model):
                                      related_name="events", verbose_name="tarea relacionada")
     source = models.CharField("origen", max_length=10, choices=Source.choices,
                               default=Source.MANUAL)
+    feed = models.ForeignKey("integrations.CalendarFeed", on_delete=models.CASCADE,
+                             null=True, blank=True, related_name="events")
+    external_uid = models.CharField(max_length=255, blank=True, default="")
 
     class Meta:
         ordering = ["start_at"]

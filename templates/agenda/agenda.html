@@ -33,7 +33,10 @@
     {% for e in d.events %}
     <div class="flex gap-2 items-center text-sm py-1">
       <span class="text-slate-400 w-24 shrink-0">{{ e.start_at|date:"H:i" }}{% if e.end_at %}–{{ e.end_at|date:"H:i" }}{% endif %}</span>
-      <span class="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">📆 {{ e.title }}</span>
+      <span class="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">
+        {% if e.source == 'google' %}🟢{% elif e.source == 'teams' %}🟣{% elif e.source == 'notion' %}⬛{% else %}📆{% endif %}
+        {{ e.title }}</span>
+      {% if e.source != 'manual' %}<span class="text-[10px] text-slate-400">{{ e.get_source_display }}</span>{% endif %}
     </div>
     {% endfor %}
     {% for t in d.due_tasks %}

@@ -35,6 +35,11 @@
          class="block px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white"># tablero-equipo</a>
       <a href="{% url 'tasks:history' %}"
          class="block px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white"># historial</a>
+      <a href="{% url 'rewards:rewards' %}"
+         class="block px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white"># recompensas</a>
+      <p class="px-2 pt-4 text-xs uppercase tracking-wide text-slate-500 mb-1">Conexiones</p>
+      <a href="{% url 'integrations:index' %}"
+         class="block px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">🔗 integraciones</a>
       {% if user.is_staff %}
       <p class="px-2 pt-4 text-xs uppercase tracking-wide text-slate-500 mb-1">Administración</p>
       <a href="{% url 'admin:index' %}"
