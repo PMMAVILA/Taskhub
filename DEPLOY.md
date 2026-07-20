@@ -10,15 +10,23 @@
 | `CSRF_TRUSTED_ORIGINS` | `https://taskhub.miempresa.com` | Separados por coma |
 | `DATABASE_URL` | `postgres://user:pass@host:5432/taskhub` | Si se omite, usa SQLite local |
 
-## Opción A: Render / Railway (recomendada, más simple)
+## Opción A: Render con blueprint (recomendada, más simple)
+
+El repo incluye `render.yaml`, que configura todo automáticamente (web + Postgres +
+variables de entorno + superusuario inicial):
 
 1. Sube el repo a GitHub.
-2. Crea un servicio web apuntando al repo con:
-   - Build: `pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate`
-   - Start: `gunicorn mdy_taskhub.wsgi`
-3. Crea la base Postgres del mismo proveedor y copia su URL a `DATABASE_URL`.
-4. Define las variables de entorno de la tabla.
-5. Crea el usuario admin: `python manage.py createsuperuser` en la consola del servicio.
+2. En https://dashboard.render.com → **New → Blueprint** → conecta el repo → Apply.
+3. Al terminar, la app queda en `https://mdy-taskhub.onrender.com`. La contraseña del
+   usuario `admin` se genera sola: cópiala en el dashboard → mdy-taskhub → Environment
+   → `DJANGO_SUPERUSER_PASSWORD` (cámbiala luego desde el panel admin de la app).
+4. Crea los usuarios del equipo desde `/admin/` (usuarios + perfil con rol/equipo).
+
+Notas del plan gratuito de Render: el servicio se "duerme" tras 15 min sin uso (el
+primer acceso tarda ~30 s en despertar) y la base Postgres gratuita expira a los 90
+días — para uso serio del equipo conviene el plan Starter. La sincronización horaria
+de calendarios (`sync_calendars`) requiere un Cron Job (de pago en Render); mientras
+tanto el botón 🔄 Sync manual cubre la necesidad.
 
 ## Opción B: Servidor Windows interno
 
