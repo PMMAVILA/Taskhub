@@ -1,13 +1,11 @@
-from datetime import timedelta
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.db.models import Q
+from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils import timezone
 
-from agenda.models import CalendarEvent
+from agenda.services import build_agenda_context
 from notifications.models import Notification, push
 from tasks import emails
 from tasks.forms import ProposeForm
@@ -36,6 +34,8 @@ def profile_detail(request, username):
                                username=username, is_active=True)
     if target == request.user:
         return redirect("tasks:board")
+    if target not in request.user.profile.visible_users():
+        return HttpResponseForbidden("No tienes visibilidad sobre este perfil.")
 
     # Superior directo asigna; cualquier otro usuario propone
     is_direct_manager = target.profile.manager_id == request.user.pk
@@ -67,24 +67,20 @@ def profile_detail(request, username):
         form = ProposeForm()
 
     tasks = Task.objects.filter(owner=target)
-    today = timezone.localdate()
-    agenda_days = []
-    for offset in range(7):
-        day = today + timedelta(days=offset)
-        start = timezone.make_aware(timezone.datetime.combine(day, timezone.datetime.min.time()))
-        end = start + timedelta(days=1)
-        events = CalendarEvent.objects.filter(owner=target, start_at__gte=start, start_at__lt=end)
-        due = (Task.objects.filter(owner=target, due_date__gte=start, due_date__lt=end)
-               .exclude(status__in=[Task.Status.COMPLETADA, Task.Status.PROPUESTA]))
-        if events or due:
-            agenda_days.append({"date": day, "events": events, "due_tasks": due})
+    vista = request.GET.get("vista", "semana")
+    try:
+        offset = int(request.GET.get("offset", 0))
+    except ValueError:
+        offset = 0
+    agenda_context = build_agenda_context(target, vista, offset)
 
-    return render(request, "accounts/profile.html", {
+    context = {
         "target": target,
         "is_direct_manager": is_direct_manager,
         "form": form,
         "priority_tasks": tasks.filter(status=Task.Status.PENDIENTE),
         "in_progress_tasks": tasks.filter(status=Task.Status.EN_PROGRESO),
         "completed_tasks": tasks.filter(status=Task.Status.COMPLETADA)[:8],
-        "agenda_days": agenda_days,
-    })
+    }
+    context.update(agenda_context)
+    return render(request, "accounts/profile.html", context)

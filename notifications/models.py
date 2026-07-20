@@ -14,6 +14,7 @@ class Notification(models.Model):
         POR_VENCER = "vence", "Tarea por vencer"
         VENCIDA = "vencida", "Tarea vencida"
         EVENTO = "evento", "Evento próximo"
+        REUNION = "reunion", "Reunión agendada"
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
     kind = models.CharField(max_length=12, choices=Kind.choices)

@@ -70,8 +70,28 @@ Configuración única (después cada usuario conecta su cuenta con un clic):
 | `GOOGLE_OAUTH_CLIENT_ID` | (Client ID, termina en `.apps.googleusercontent.com`) |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | (Client secret) |
 
-La app pide solo permiso de **lectura** del calendario. Los eventos se resincronizan
-cada hora vía `/integraciones/tick/`.
+Desde esta actualización la app también puede **crear reuniones** en Google Calendar
+(no solo leerlas), por lo que el permiso pedido pasó de solo lectura a lectura y
+escritura. Si alguien conectó su cuenta antes de este cambio, debe **desconectar y
+volver a conectar** una vez desde Integraciones para que el nuevo permiso quede
+activo. Los eventos se resincronizan cada hora vía `/integraciones/tick/`.
+
+## Reuniones agendadas desde la app (🤝 Nueva reunión)
+
+- **Con Google conectado** (el organizador o alguno de los asistentes internos):
+  se crea un único evento en ese Google Calendar con todos los invitados (internos
+  y externos); Google se encarga de mandar la invitación a cada correo, la reciban
+  en Gmail, Outlook o donde sea.
+- **Sin Google conectado**: se envía una invitación `.ics` por correo (requiere SMTP
+  configurado, ver arriba) a los asistentes internos con email registrado y a los
+  externos. Outlook, Teams y la mayoría de clientes de correo la reconocen
+  automáticamente como invitación a reunión.
+- **Notion**: si el organizador o algún asistente tiene su base de datos conectada,
+  se crea una página con el título y la fecha de la reunión. La base debe tener una
+  propiedad de título llamada **"Name"** y una propiedad de fecha llamada **"Date"**
+  (los nombres por defecto de una base nueva en Notion); si tu base usa otros
+  nombres, la sincronización de esa reunión puntual no se hace pero el resto del
+  flujo (Google/ICS) no se ve afectado.
 
 ## Opción B: Servidor Windows interno
 

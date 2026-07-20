@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "rewards",
     "integrations",
     "notifications",
+    "meetings",
 ]
 
 MIDDLEWARE = [

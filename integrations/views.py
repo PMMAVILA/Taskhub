@@ -100,14 +100,29 @@ def google_callback(request):
         messages.error(request, f"No se pudo completar la conexión con Google: {str(exc)[:120]}")
         return redirect("integrations:index")
 
+    # Google solo envía refresh_token la primera vez que se autoriza; si el
+    # usuario reconecta, hay que conservar el que ya teníamos guardado.
+    existing = GoogleAccount.objects.filter(owner=request.user).first()
+    refresh_token = tokens.get("refresh_token") or (existing.refresh_token if existing else "")
+    if not refresh_token:
+        messages.error(request, "Google no devolvió permiso persistente. Ve a "
+                                "myaccount.google.com/permissions, quita el acceso de "
+                                "MDY TaskHub y vuelve a conectarlo.")
+        return redirect("integrations:index")
+
     account, _ = GoogleAccount.objects.update_or_create(
         owner=request.user,
         defaults={
-            "refresh_token": tokens.get("refresh_token", ""),
+            "refresh_token": refresh_token,
             "access_token": tokens.get("access_token", ""),
             "token_expiry": timezone.now() + timedelta(
                 seconds=tokens.get("expires_in", 3600) - 60),
         })
+    try:
+        account.account_email = services.google_fetch_email(account.access_token)
+        account.save(update_fields=["account_email"])
+    except Exception:
+        pass
     created = services.sync_google_account(account)
     if account.last_error:
         messages.warning(request, f"Cuenta conectada pero la sincronización falló: {account.last_error}")

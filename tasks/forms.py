@@ -27,10 +27,15 @@ class TaskForm(forms.ModelForm):
             reports = User.objects.filter(
                 Q(pk=user.pk) | Q(profile__manager=user), is_active=True)
             if reports.count() > 1:
+                ordered = reports.order_by("first_name", "username")
                 self.fields["owner"] = forms.ModelChoiceField(
-                    queryset=reports.order_by("first_name", "username"),
-                    initial=user.pk, label="Responsable",
+                    queryset=ordered, initial=user.pk, label="Responsable principal",
                     help_text="A quién se le asigna esta tarea")
+                self.fields["also_assign_to"] = forms.ModelMultipleChoiceField(
+                    queryset=ordered, required=False, label="Tarea conjunta también con",
+                    widget=forms.CheckboxSelectMultiple,
+                    help_text="Se crea una copia para cada persona marcada; si alguien la "
+                             "completa, se completa para todos")
 
 
 class ProposeForm(forms.ModelForm):

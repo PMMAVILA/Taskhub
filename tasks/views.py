@@ -6,7 +6,32 @@ from django.utils import timezone
 from notifications.models import Notification, push
 from . import emails
 from .forms import TaskForm
-from .models import Task
+from .models import Task, TaskGroup
+
+
+def _create_joint_copies(request, primary_task, extra_owners):
+    """Crea una copia de la tarea para cada asistente adicional, todas
+    ligadas a un mismo TaskGroup para que el estado se sincronice entre ellas."""
+    if not extra_owners:
+        return
+    extra_owners = [u for u in extra_owners if u.pk != primary_task.owner_id]
+    if not extra_owners:
+        return
+    group = TaskGroup.objects.create()
+    primary_task.group = group
+    primary_task.save(update_fields=["group"])
+    me = request.user.get_full_name() or request.user.username
+    for owner in extra_owners:
+        sibling = Task.objects.create(
+            title=primary_task.title, description=primary_task.description,
+            priority=primary_task.priority, status=primary_task.status,
+            due_date=primary_task.due_date, owner=owner, assigned_by=request.user,
+            team=getattr(owner.profile, "team", None), group=group)
+        if owner != request.user:
+            emails.notify_assignment(sibling)
+            push(owner, Notification.Kind.ASIGNADA,
+                 f"{me} te asignó (tarea conjunta): {sibling.title}",
+                 ref_id=sibling.pk, url="/tareas/")
 
 
 def _board_context(user):
@@ -40,6 +65,7 @@ def create(request):
                 push(task.owner, Notification.Kind.ASIGNADA,
                      f"{request.user.get_full_name() or request.user.username} "
                      f"te asignó: {task.title}", ref_id=task.pk, url="/tareas/")
+            _create_joint_copies(request, task, form.cleaned_data.get("also_assign_to"))
             if request.htmx:
                 return render(request, "tasks/partials/board_columns.html",
                               _board_context(request.user))
@@ -68,6 +94,8 @@ def edit(request, pk):
             updated.save()
             if updated.status == Task.Status.COMPLETADA and updated.completed_at is None:
                 updated.mark_completed()
+            else:
+                updated.sync_group_status()
             if updated.owner_id != previous_owner_id and updated.owner != request.user:
                 emails.notify_assignment(updated)
                 push(updated.owner, Notification.Kind.ASIGNADA,
@@ -96,6 +124,7 @@ def set_status(request, pk, status):
         task.status = status
         task.completed_at = None
         task.save()
+        task.sync_group_status()
     return render(request, "tasks/partials/board_columns.html", _board_context(request.user))
 
 

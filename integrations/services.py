@@ -39,8 +39,14 @@ def _parse_dt(value, params):
         return None
 
 
+def _unescape_ics(value):
+    return (value.replace("\\,", ",").replace("\\;", ";")
+            .replace("\\n", " ").replace("\\N", " ").replace("\\\\", "\\"))
+
+
 def parse_ics(text):
-    """Extrae eventos (uid, title, start, end) de un ICS. Ignora recurrencias."""
+    """Extrae eventos (uid, title, start, end, location, description) de un
+    ICS. Ignora recurrencias."""
     events = []
     for block in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", _unfold(text), re.S):
         props = {}
@@ -56,10 +62,12 @@ def parse_ics(text):
         if start is None:
             continue
         end = _parse_dt(*props["DTEND"]) if "DTEND" in props else None
-        title = props.get("SUMMARY", ("(sin título)", ""))[0]
-        title = title.replace("\\,", ",").replace("\\;", ";").replace("\\n", " ")
+        title = _unescape_ics(props.get("SUMMARY", ("(sin título)", ""))[0])
+        location = _unescape_ics(props.get("LOCATION", ("", ""))[0])
+        description = _unescape_ics(props.get("DESCRIPTION", ("", ""))[0])
         uid = props.get("UID", ("", ""))[0]
-        events.append({"uid": uid, "title": title[:200], "start": start, "end": end})
+        events.append({"uid": uid, "title": title[:200], "start": start, "end": end,
+                       "location": location[:300], "description": description})
     return events
 
 
@@ -112,6 +120,7 @@ def sync_feed(feed):
             continue
         CalendarEvent.objects.create(
             title=ev["title"], owner=feed.owner, start_at=ev["start"], end_at=ev["end"],
+            location=ev.get("location", ""), description=ev.get("description", ""),
             source=source, feed=feed, external_uid=ev["uid"][:255],
         )
         created += 1
@@ -126,7 +135,10 @@ def sync_feed(feed):
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_EVENTS_URL = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
-GOOGLE_SCOPE = "https://www.googleapis.com/auth/calendar.readonly"
+GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
+# Alcance completo (no solo lectura): permite tambien crear reuniones desde la app
+GOOGLE_SCOPE = ("https://www.googleapis.com/auth/calendar "
+                "https://www.googleapis.com/auth/userinfo.email")
 
 
 def google_enabled():
@@ -188,6 +200,34 @@ def _parse_google_dt(value):
     return timezone.make_aware(dt)
 
 
+def google_fetch_email(access_token):
+    req = urllib.request.Request(GOOGLE_USERINFO_URL,
+                                 headers={"Authorization": f"Bearer {access_token}"})
+    with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT) as resp:
+        return json.load(resp).get("email", "")
+
+
+def create_google_event(account, *, title, start_at, end_at, location, description,
+                        attendee_emails):
+    """Crea una reunión en el calendario principal del organizador, invitando
+    a todos los correos (internos y externos): Google se encarga de
+    notificarlos por email aunque no usen Google."""
+    token = _google_access_token(account)
+    body = json.dumps({
+        "summary": title,
+        "location": location,
+        "description": description,
+        "start": {"dateTime": start_at.isoformat()},
+        "end": {"dateTime": end_at.isoformat()},
+        "attendees": [{"email": e} for e in attendee_emails],
+    }).encode()
+    req = urllib.request.Request(
+        f"{GOOGLE_EVENTS_URL}?sendUpdates=all", data=body, method="POST",
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT) as resp:
+        return json.load(resp)
+
+
 def sync_google_account(account):
     """Importa los eventos del calendario principal vía API v3."""
     now = timezone.now()
@@ -230,9 +270,14 @@ def sync_google_account(account):
             end = _parse_google_dt(end_raw) if end_raw else None
         except ValueError:
             continue
+        location = item.get("location", "")
+        meet_link = item.get("hangoutLink", "")
+        if not location and meet_link:
+            location = meet_link
         CalendarEvent.objects.create(
             title=(item.get("summary") or "(sin título)")[:200],
             owner=account.owner, start_at=start, end_at=end,
+            location=location[:300], description=item.get("description", ""),
             source=CalendarEvent.Source.GOOGLE, external_uid=item.get("id", "")[:255],
         )
         created += 1
@@ -245,6 +290,33 @@ def sync_google_account(account):
 # ---------- Notion ----------
 
 NOTION_QUERY_URL = "https://api.notion.com/v1/databases/{}/query"
+NOTION_PAGES_URL = "https://api.notion.com/v1/pages"
+
+
+def create_notion_page(integration, *, title, start_at, end_at=None):
+    """Crea una página (fila) en la base de datos Notion del usuario para
+    reflejar la reunión. Asume una propiedad de título y una de fecha; si los
+    nombres no coinciden con los de la base, Notion puede rechazar la
+    petición y el error queda registrado para el usuario."""
+    date_prop = {"start": start_at.isoformat()}
+    if end_at:
+        date_prop["end"] = end_at.isoformat()
+    body = json.dumps({
+        "parent": {"database_id": integration.database_id},
+        "properties": {
+            "Name": {"title": [{"text": {"content": title}}]},
+            "Date": {"date": date_prop},
+        },
+    }).encode()
+    req = urllib.request.Request(
+        NOTION_PAGES_URL, data=body, method="POST",
+        headers={
+            "Authorization": f"Bearer {integration.token}",
+            "Notion-Version": "2022-06-28",
+            "Content-Type": "application/json",
+        })
+    with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT) as resp:
+        return json.load(resp)
 
 
 def sync_notion(integration):

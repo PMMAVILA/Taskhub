@@ -14,7 +14,10 @@
     Guardar</button>
 </form>
 <style>
-  #task-modal-body input, #task-modal-body textarea, #task-modal-body select {
+  #task-modal-body input:not([type=checkbox]), #task-modal-body textarea, #task-modal-body select {
     width: 100%; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.4rem 0.6rem;
   }
+  #task-modal-body ul { list-style: none; margin: 0; padding: 0; max-height: 8rem; overflow-y: auto;
+    border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.4rem 0.6rem; }
+  #task-modal-body ul li label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; padding: 0.1rem 0; }
 </style>

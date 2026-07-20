@@ -5,6 +5,16 @@ from django.utils import timezone
 from accounts.models import Team
 
 
+class TaskGroup(models.Model):
+    """Agrupa copias de una misma tarea asignada a varias personas: cambiar
+    el estado de una copia propaga el cambio a las demás."""
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "tarea conjunta"
+        verbose_name_plural = "tareas conjuntas"
+
+
 class Task(models.Model):
     class Priority(models.TextChoices):
         ALTA = "alta", "Alta"
@@ -33,6 +43,8 @@ class Task(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     overdue_notified = models.BooleanField(default=False)
+    group = models.ForeignKey(TaskGroup, on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="tasks", verbose_name="tarea conjunta")
 
     class Meta:
         ordering = ["due_date", "-priority"]
@@ -51,9 +63,36 @@ class Task(models.Model):
         self.completed_at = timezone.now()
         self.save()
         TaskCompletionLog.objects.create(task=self, user=self.owner, completed_at=self.completed_at)
+        self.sync_group_status()
 
     def can_edit(self, user):
         return user.pk in (self.owner_id, self.assigned_by_id)
+
+    def group_mates(self):
+        """Dueños de las demás copias de esta tarea conjunta."""
+        if not self.group_id:
+            return User.objects.none()
+        return User.objects.filter(tasks__group_id=self.group_id).exclude(pk=self.owner_id).distinct()
+
+    def sync_group_status(self):
+        """Propaga el estado/fecha de completado de esta copia a sus hermanas
+        de la misma tarea conjunta (tarea conjunta: si uno la completa,
+        se marca completada para todos)."""
+        if not self.group_id:
+            return
+        for sibling in Task.objects.filter(group_id=self.group_id).exclude(pk=self.pk):
+            if sibling.status == self.status:
+                continue
+            sibling.status = self.status
+            if self.status == self.Status.COMPLETADA:
+                sibling.completed_at = self.completed_at or timezone.now()
+                sibling.save(update_fields=["status", "completed_at"])
+                TaskCompletionLog.objects.get_or_create(
+                    task=sibling, user=sibling.owner,
+                    defaults={"completed_at": sibling.completed_at})
+            else:
+                sibling.completed_at = None
+                sibling.save(update_fields=["status", "completed_at"])
 
 
 class TaskCompletionLog(models.Model):

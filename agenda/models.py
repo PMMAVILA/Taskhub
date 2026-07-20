@@ -16,12 +16,16 @@ class CalendarEvent(models.Model):
                               verbose_name="dueño")
     start_at = models.DateTimeField("inicio")
     end_at = models.DateTimeField("fin", null=True, blank=True)
+    location = models.CharField("ubicación / sala", max_length=300, blank=True, default="")
+    description = models.TextField("descripción", blank=True, default="")
     related_task = models.ForeignKey(Task, on_delete=models.SET_NULL, null=True, blank=True,
                                      related_name="events", verbose_name="tarea relacionada")
     source = models.CharField("origen", max_length=10, choices=Source.choices,
                               default=Source.MANUAL)
     feed = models.ForeignKey("integrations.CalendarFeed", on_delete=models.CASCADE,
                              null=True, blank=True, related_name="events")
+    meeting = models.ForeignKey("meetings.Meeting", on_delete=models.CASCADE,
+                                null=True, blank=True, related_name="events")
     external_uid = models.CharField(max_length=255, blank=True, default="")
 
     class Meta:

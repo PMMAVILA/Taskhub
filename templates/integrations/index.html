@@ -19,16 +19,19 @@
       <span class="text-xs font-normal bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">API oficial · Recomendado</span></h3>
     <p class="text-xs text-slate-500 mb-4">
       Conexión directa con tu cuenta de Google (personal o de empresa). Funciona aunque tu
-      organización tenga bloqueada la "dirección secreta iCal" — solo autorizas el acceso de
-      lectura a tu calendario y listo.
+      organización tenga bloqueada la "dirección secreta iCal" — importa tus eventos y también
+      te permite agendar reuniones desde 🤝 Nueva reunión que se envían por Google a todos los
+      invitados (internos o externos).
     </p>
     {% if google_account %}
     <div class="border border-emerald-200 bg-emerald-50/50 rounded-lg p-3 mb-2">
-      <p class="text-sm font-medium text-slate-700">✓ Cuenta conectada</p>
+      <p class="text-sm font-medium text-slate-700">✓ Cuenta conectada{% if google_account.account_email %} ({{ google_account.account_email }}){% endif %}</p>
       <p class="text-xs {% if google_account.last_error %}text-red-600{% else %}text-slate-400{% endif %}">
         {% if google_account.last_error %}⚠ {{ google_account.last_error|truncatechars:80 }}
         {% elif google_account.last_synced %}Sincronizado {{ google_account.last_synced|date:"d/m H:i" }}
         {% else %}Sin sincronizar{% endif %}</p>
+      <p class="text-[11px] text-amber-600 mt-1">Si conectaste esta cuenta antes de esta actualización,
+        desconéctala y vuelve a conectarla una vez para habilitar el permiso de crear reuniones.</p>
       <div class="flex gap-1 mt-2">
         <form method="post" action="{% url 'integrations:google_sync' %}">{% csrf_token %}
           <button class="text-xs px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100">🔄 Sync</button>

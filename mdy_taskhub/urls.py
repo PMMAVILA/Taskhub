@@ -11,6 +11,7 @@ urlpatterns = [
     path("recompensas/", include("rewards.urls")),
     path("integraciones/", include("integrations.urls")),
     path("notificaciones/", include("notifications.urls")),
+    path("reuniones/", include("meetings.urls")),
     path("personas/", include("accounts.urls")),
     path("", include("dashboard.urls")),
 ]

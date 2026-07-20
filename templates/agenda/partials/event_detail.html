@@ -1,0 +1,57 @@
+<div class="p-5">
+  <div class="flex justify-between items-start mb-3">
+    <h3 class="font-semibold text-slate-800 text-lg pr-4">
+      {% if event.source == 'google' %}🟢{% elif event.source == 'teams' %}🟣{% elif event.source == 'notion' %}⬛{% elif event.meeting %}🤝{% else %}📆{% endif %}
+      {{ event.title }}</h3>
+    <button onclick="document.getElementById('event-modal').classList.add('hidden')"
+            class="text-slate-400 hover:text-slate-600 shrink-0">✕</button>
+  </div>
+
+  <dl class="space-y-3 text-sm">
+    <div>
+      <dt class="text-xs font-medium uppercase text-slate-400">Horario</dt>
+      <dd class="text-slate-700">{{ event.start_at|date:"l d/m/Y H:i" }}
+        {% if event.end_at %} – {{ event.end_at|date:"H:i" }}{% endif %}</dd>
+    </div>
+    {% if event.location %}
+    <div>
+      <dt class="text-xs font-medium uppercase text-slate-400">📍 Ubicación / sala</dt>
+      <dd class="text-slate-700 break-words">
+        {% if event.location|slice:":4" == "http" %}
+        <a href="{{ event.location }}" target="_blank" class="text-indigo-600 underline">{{ event.location }}</a>
+        {% else %}{{ event.location }}{% endif %}
+      </dd>
+    </div>
+    {% endif %}
+    {% if event.description %}
+    <div>
+      <dt class="text-xs font-medium uppercase text-slate-400">Descripción</dt>
+      <dd class="text-slate-700 whitespace-pre-line">{{ event.description|truncatechars:400 }}</dd>
+    </div>
+    {% endif %}
+    {% if event.meeting %}
+    <div>
+      <dt class="text-xs font-medium uppercase text-slate-400">👥 Reunión organizada por</dt>
+      <dd class="text-slate-700">{{ event.meeting.organizer.get_full_name|default:event.meeting.organizer.username }}</dd>
+    </div>
+    {% if event.meeting.attendees.all %}
+    <div>
+      <dt class="text-xs font-medium uppercase text-slate-400">Asistentes internos</dt>
+      <dd class="text-slate-700">
+        {% for a in event.meeting.attendees.all %}{{ a.get_full_name|default:a.username }}{% if not forloop.last %}, {% endif %}{% endfor %}
+      </dd>
+    </div>
+    {% endif %}
+    {% if event.meeting.external_emails %}
+    <div>
+      <dt class="text-xs font-medium uppercase text-slate-400">Invitados externos</dt>
+      <dd class="text-slate-700">{{ event.meeting.external_emails }}</dd>
+    </div>
+    {% endif %}
+    {% endif %}
+    <div>
+      <dt class="text-xs font-medium uppercase text-slate-400">Origen</dt>
+      <dd class="text-slate-700">{{ event.get_source_display }}</dd>
+    </div>
+  </dl>
+</div>

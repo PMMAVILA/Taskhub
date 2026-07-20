@@ -1,0 +1,83 @@
+{% if vista == 'mes' %}
+<!-- Vista mensual -->
+<div class="bg-white rounded-xl shadow overflow-x-auto">
+  <table class="w-full text-xs" style="min-width: 640px">
+    <thead>
+      <tr class="text-slate-500 uppercase tracking-wide border-b">
+        <th class="py-2 font-medium">Lun</th><th class="font-medium">Mar</th><th class="font-medium">Mié</th>
+        <th class="font-medium">Jue</th><th class="font-medium">Vie</th><th class="font-medium">Sáb</th><th class="font-medium">Dom</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for week in weeks %}
+      <tr class="border-b border-slate-100 align-top">
+        {% for d in week %}
+        <td class="p-1.5 w-[14%] h-24 {% if d and d.date == today %}bg-indigo-50 ring-1 ring-inset ring-indigo-300 rounded{% endif %}">
+          {% if d %}
+          <p class="font-semibold {% if d.date == today %}text-indigo-600{% else %}text-slate-600{% endif %}">{{ d.date.day }}</p>
+          {% for e in d.events|slice:":2" %}
+          <p class="truncate bg-indigo-50 text-indigo-700 rounded px-1 mt-0.5 cursor-pointer hover:bg-indigo-100"
+             hx-get="{% url 'agenda:event_detail' e.pk %}" hx-target="#event-modal-body"
+             onclick="document.getElementById('event-modal').classList.remove('hidden')">{{ e.start_at|date:"H:i" }} {{ e.title }}</p>
+          {% endfor %}
+          {% for t in d.due_tasks|slice:":2" %}
+          <p class="truncate bg-amber-50 text-amber-700 rounded px-1 mt-0.5">⏳ {{ t.title }}</p>
+          {% endfor %}
+          {% if d.total > 4 %}<p class="text-slate-400 mt-0.5">+{{ d.total|add:"-4" }} más…</p>{% endif %}
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<!-- Vista día / semana -->
+<div class="space-y-4 max-w-3xl">
+  {% for d in days %}
+  <div class="bg-white rounded-xl shadow p-4 {% if d.date == today %}ring-2 ring-indigo-400{% endif %}">
+    <h3 class="font-semibold text-slate-700 mb-2">
+      {{ d.date|date:"l d/m" }}{% if d.date == today %} <span class="text-xs text-indigo-500">· HOY</span>{% endif %}
+    </h3>
+    {% if not d.events and not d.due_tasks %}
+    <p class="text-xs text-slate-400">Libre.</p>
+    {% endif %}
+    {% for e in d.events %}
+    <div class="flex gap-2 items-center text-sm py-1 cursor-pointer group"
+         hx-get="{% url 'agenda:event_detail' e.pk %}" hx-target="#event-modal-body"
+         onclick="document.getElementById('event-modal').classList.remove('hidden')">
+      <span class="text-slate-400 w-24 shrink-0">{{ e.start_at|date:"H:i" }}{% if e.end_at %}–{{ e.end_at|date:"H:i" }}{% endif %}</span>
+      <span class="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded group-hover:bg-indigo-100">
+        {% if e.source == 'google' %}🟢{% elif e.source == 'teams' %}🟣{% elif e.source == 'notion' %}⬛{% elif e.meeting %}🤝{% else %}📆{% endif %}
+        {{ e.title }}{% if e.location %} · 📍{{ e.location|truncatechars:30 }}{% endif %}</span>
+      {% if e.source != 'manual' %}<span class="text-[10px] text-slate-400">{{ e.get_source_display }}</span>{% endif %}
+    </div>
+    {% endfor %}
+    {% for t in d.due_tasks %}
+    <div class="flex gap-2 items-center text-sm py-1">
+      <span class="text-slate-400 w-24 shrink-0">{{ t.due_date|date:"H:i" }}</span>
+      <span class="bg-amber-50 text-amber-700 px-2 py-0.5 rounded">⏳ Vence: {{ t.title }}</span>
+    </div>
+    {% endfor %}
+    {% if show_free and d.free_ranges %}
+    <div class="mt-2 pt-2 border-t border-slate-100">
+      <p class="text-[10px] font-medium uppercase text-emerald-600 mb-1">🟢 Disponible</p>
+      <div class="flex flex-wrap gap-1">
+        {% for f in d.free_ranges %}
+        <span class="text-[11px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded">{{ f.0|date:"H:i" }}–{{ f.1|date:"H:i" }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Modal de detalle de evento -->
+<div id="event-modal" class="hidden fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
+  <div class="bg-white rounded-xl shadow-2xl w-full max-w-md">
+    <div id="event-modal-body" class="p-5 text-sm text-slate-400">Cargando…</div>
+  </div>
+</div>
