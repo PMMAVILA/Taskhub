@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Mi agenda — MDY TaskHub{% endblock %}
 {% block content %}
-<div class="flex justify-between items-start mb-6 gap-6 flex-wrap">
+<div class="flex justify-between items-start mb-4 gap-6 flex-wrap">
   <div>
     <h2 class="text-2xl font-bold text-slate-800">Mi agenda</h2>
-    <p class="text-sm text-slate-500">Próximos 7 días · eventos y fechas límite de tareas</p>
+    <p class="text-sm text-slate-500">{{ period_label }}</p>
   </div>
   <details class="bg-white rounded-xl shadow p-4 w-80">
     <summary class="cursor-pointer text-sm font-medium text-indigo-600">+ Nuevo evento</summary>
@@ -21,6 +21,54 @@
   </details>
 </div>
 
+<!-- Selector de vista y navegación -->
+<div class="flex flex-wrap items-center gap-2 mb-6 text-sm">
+  <div class="bg-white rounded-lg shadow flex overflow-hidden">
+    <a href="?vista=dia" class="px-3 py-1.5 {% if vista == 'dia' %}bg-indigo-600 text-white{% else %}text-slate-600 hover:bg-slate-50{% endif %}">Día</a>
+    <a href="?vista=semana" class="px-3 py-1.5 {% if vista == 'semana' %}bg-indigo-600 text-white{% else %}text-slate-600 hover:bg-slate-50{% endif %}">Semana</a>
+    <a href="?vista=mes" class="px-3 py-1.5 {% if vista == 'mes' %}bg-indigo-600 text-white{% else %}text-slate-600 hover:bg-slate-50{% endif %}">Mes</a>
+  </div>
+  <div class="bg-white rounded-lg shadow flex overflow-hidden">
+    <a href="?vista={{ vista }}&offset={{ offset|add:"-1" }}" class="px-3 py-1.5 text-slate-600 hover:bg-slate-50">←</a>
+    <a href="?vista={{ vista }}" class="px-3 py-1.5 {% if offset == 0 %}text-indigo-600 font-medium{% else %}text-slate-600{% endif %} hover:bg-slate-50">Hoy</a>
+    <a href="?vista={{ vista }}&offset={{ offset|add:"1" }}" class="px-3 py-1.5 text-slate-600 hover:bg-slate-50">→</a>
+  </div>
+</div>
+
+{% if vista == 'mes' %}
+<!-- Vista mensual -->
+<div class="bg-white rounded-xl shadow overflow-x-auto">
+  <table class="w-full text-xs" style="min-width: 640px">
+    <thead>
+      <tr class="text-slate-500 uppercase tracking-wide border-b">
+        <th class="py-2 font-medium">Lun</th><th class="font-medium">Mar</th><th class="font-medium">Mié</th>
+        <th class="font-medium">Jue</th><th class="font-medium">Vie</th><th class="font-medium">Sáb</th><th class="font-medium">Dom</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for week in weeks %}
+      <tr class="border-b border-slate-100 align-top">
+        {% for d in week %}
+        <td class="p-1.5 w-[14%] h-24 {% if d and d.date == today %}bg-indigo-50 ring-1 ring-inset ring-indigo-300 rounded{% endif %}">
+          {% if d %}
+          <p class="font-semibold {% if d.date == today %}text-indigo-600{% else %}text-slate-600{% endif %}">{{ d.date.day }}</p>
+          {% for e in d.events|slice:":2" %}
+          <p class="truncate bg-indigo-50 text-indigo-700 rounded px-1 mt-0.5">{{ e.start_at|date:"H:i" }} {{ e.title }}</p>
+          {% endfor %}
+          {% for t in d.due_tasks|slice:":2" %}
+          <p class="truncate bg-amber-50 text-amber-700 rounded px-1 mt-0.5">⏳ {{ t.title }}</p>
+          {% endfor %}
+          {% if d.total > 4 %}<p class="text-slate-400 mt-0.5">+{{ d.total|add:"-4" }} más…</p>{% endif %}
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<!-- Vista día / semana -->
 <div class="space-y-4 max-w-3xl">
   {% for d in days %}
   <div class="bg-white rounded-xl shadow p-4 {% if d.date == today %}ring-2 ring-indigo-400{% endif %}">
@@ -48,6 +96,7 @@
   </div>
   {% endfor %}
 </div>
+{% endif %}
 <style>
   details input { width: 100%; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.3rem 0.5rem; }
 </style>

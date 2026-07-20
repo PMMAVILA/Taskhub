@@ -12,6 +12,7 @@ class Task(models.Model):
         BAJA = "baja", "Baja"
 
     class Status(models.TextChoices):
+        PROPUESTA = "propuesta", "Propuesta"  # esperando aprobación del responsable
         PENDIENTE = "pendiente", "Pendiente"
         EN_PROGRESO = "en_progreso", "En progreso"
         COMPLETADA = "completada", "Completada"

@@ -32,7 +32,7 @@ def tick(request):
                          if services.sync_notion(n) or True)
 
     overdue = (Task.objects.filter(due_date__lt=timezone.now(), overdue_notified=False)
-               .exclude(status=Task.Status.COMPLETADA)
+               .exclude(status__in=[Task.Status.COMPLETADA, Task.Status.PROPUESTA])
                .select_related("owner"))
     notified = 0
     for task in overdue:

@@ -41,6 +41,15 @@
          class="flex items-center gap-2.5 px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197"/></svg>
         Tablero de equipo</a>
+      <a href="{% url 'tasks:proposals' %}"
+         class="flex items-center gap-2.5 px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+        Propuestas
+        <span id="badge-proposals" class="ml-auto text-xs bg-indigo-500 text-white rounded-full px-1.5 {% if not pending_proposals %}hidden{% endif %}">{{ pending_proposals }}</span></a>
+      <a href="{% url 'accounts:people' %}"
+         class="flex items-center gap-2.5 px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        Personas</a>
       <a href="{% url 'tasks:history' %}"
          class="flex items-center gap-2.5 px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -55,6 +64,11 @@
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
         Reportes</a>
       {% endif %}
+      <a href="{% url 'notifications:center' %}"
+         class="flex items-center gap-2.5 px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+        Notificaciones
+        <span id="badge-notif" class="ml-auto text-xs bg-red-500 text-white rounded-full px-1.5 {% if not unread_notifications %}hidden{% endif %}">{{ unread_notifications }}</span></a>
       <p class="px-2 pt-4 text-xs uppercase tracking-wide text-slate-500 mb-1">Conexiones</p>
       <a href="{% url 'integrations:index' %}"
          class="flex items-center gap-2.5 px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">
@@ -82,39 +96,48 @@
 </div>
 
 {% if user.is_authenticated %}
-<!-- Pop-up de recordatorios -->
-<div id="reminder-popup" class="hidden fixed bottom-5 right-5 z-50 w-80 bg-white rounded-lg shadow-2xl border-l-4 border-amber-500">
+<!-- Pop-ups de notificaciones -->
+<div id="notif-popup" class="hidden fixed bottom-5 right-5 z-50 w-80 bg-white rounded-lg shadow-2xl border-l-4 border-indigo-500">
   <div class="p-4">
     <div class="flex justify-between items-start">
-      <h3 class="font-semibold text-slate-800">⏰ Recordatorio</h3>
-      <button onclick="document.getElementById('reminder-popup').classList.add('hidden')"
+      <h3 class="font-semibold text-slate-800">🔔 Notificaciones</h3>
+      <button onclick="document.getElementById('notif-popup').classList.add('hidden')"
               class="text-slate-400 hover:text-slate-600">✕</button>
     </div>
-    <div id="reminder-body" class="mt-2 text-sm text-slate-600 space-y-1"></div>
+    <div id="notif-body" class="mt-2 text-sm text-slate-600 space-y-1.5"></div>
+    <a href="{% url 'notifications:center' %}" class="block mt-3 text-xs text-indigo-600 hover:underline">Ver todas →</a>
   </div>
 </div>
 <script>
-  const REMINDER_URL = "{% url 'tasks:reminders' %}";
-  const shownReminders = new Set();
-  async function checkReminders() {
+  const POLL_URL = "{% url 'notifications:poll' %}";
+  const KIND_ICONS = {asignada: "📌", propuesta: "📬", prop_ok: "✅", prop_no: "❌",
+                      vence: "⏳", vencida: "🚨", evento: "📅"};
+  function updateBadge(id, count) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = count;
+    el.classList.toggle("hidden", !count);
+  }
+  async function pollNotifications() {
     try {
-      const res = await fetch(REMINDER_URL);
+      const res = await fetch(POLL_URL);
       if (!res.ok) return;
       const data = await res.json();
-      const items = [
-        ...data.overdue.map(t => ({...t, label: "VENCIDA", cls: "text-red-600"})),
-        ...data.due_soon.map(t => ({...t, label: "Por vencer", cls: "text-amber-600"})),
-      ].filter(t => !shownReminders.has(t.id + t.label));
-      if (!items.length) return;
-      items.forEach(t => shownReminders.add(t.id + t.label));
-      const body = document.getElementById("reminder-body");
-      body.innerHTML = items.map(t =>
-        `<p><span class="font-medium ${t.cls}">[${t.label}]</span> ${t.title} — ${t.due}</p>`).join("");
-      document.getElementById("reminder-popup").classList.remove("hidden");
+      updateBadge("badge-notif", data.unread);
+      updateBadge("badge-proposals", data.proposals);
+      if (!data.popups.length) return;
+      const body = document.getElementById("notif-body");
+      body.innerHTML = data.popups.map(n => {
+        const icon = KIND_ICONS[n.kind] || "🔔";
+        const text = `${icon} ${n.text}`;
+        return n.url ? `<p><a href="${n.url}" class="hover:text-indigo-600">${text}</a></p>`
+                     : `<p>${text}</p>`;
+      }).join("");
+      document.getElementById("notif-popup").classList.remove("hidden");
     } catch (e) { /* red no disponible: reintenta en el siguiente ciclo */ }
   }
-  checkReminders();
-  setInterval(checkReminders, 60000);
+  pollNotifications();
+  setInterval(pollNotifications, 60000);
 </script>
 {% endif %}
 </body>

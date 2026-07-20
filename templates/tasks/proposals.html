@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Propuestas — MDY TaskHub{% endblock %}
+{% block content %}
+<h2 class="text-2xl font-bold text-slate-800 mb-2">Buzón de propuestas</h2>
+<p class="text-sm text-slate-500 mb-6">Tareas que otros te proponen. Si aceptas, pasan a tus pendientes; si rechazas, se descartan y se avisa a quien la propuso.</p>
+
+<div class="space-y-3 max-w-2xl">
+  {% for task in items %}
+  <div class="bg-white rounded-xl shadow p-4 border-l-4 border-l-indigo-400">
+    <div class="flex justify-between items-start gap-3 flex-wrap">
+      <div>
+        <p class="font-medium text-slate-800">{{ task.title }}</p>
+        {% if task.description %}<p class="text-sm text-slate-500 mt-1">{{ task.description }}</p>{% endif %}
+        <p class="text-xs text-slate-400 mt-2">
+          Propuesta por <b>{{ task.assigned_by.get_full_name|default:task.assigned_by.username }}</b>
+          · {{ task.created_at|date:"d/m H:i" }}
+          · Prioridad {{ task.get_priority_display }}
+          {% if task.due_date %} · Vence {{ task.due_date|date:"d/m H:i" }}{% endif %}</p>
+      </div>
+      <div class="flex gap-2 shrink-0">
+        <form method="post" action="{% url 'tasks:proposal_decide' task.pk 'aceptar' %}">{% csrf_token %}
+          <button class="text-sm px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white">✔ Aceptar</button>
+        </form>
+        <form method="post" action="{% url 'tasks:proposal_decide' task.pk 'rechazar' %}"
+              onsubmit="return confirm('¿Rechazar esta propuesta?')">{% csrf_token %}
+          <button class="text-sm px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600">✕ Rechazar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <p class="text-slate-400">No tienes propuestas pendientes. 🎉</p>
+  {% endfor %}
+</div>
+{% endblock %}

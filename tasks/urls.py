@@ -11,5 +11,6 @@ urlpatterns = [
     path("<int:pk>/estado/<str:status>/", views.set_status, name="set_status"),
     path("<int:pk>/eliminar/", views.delete, name="delete"),
     path("historial/", views.history, name="history"),
-    path("recordatorios/", views.reminders, name="reminders"),
+    path("propuestas/", views.proposals, name="proposals"),
+    path("propuestas/<int:pk>/<str:decision>/", views.proposal_decide, name="proposal_decide"),
 ]

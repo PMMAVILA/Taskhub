@@ -1,10 +1,9 @@
-from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponseForbidden, JsonResponse
+from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from datetime import timedelta
 
+from notifications.models import Notification, push
 from . import emails
 from .forms import TaskForm
 from .models import Task
@@ -38,6 +37,9 @@ def create(request):
             task.save()
             if task.owner != request.user:
                 emails.notify_assignment(task)
+                push(task.owner, Notification.Kind.ASIGNADA,
+                     f"{request.user.get_full_name() or request.user.username} "
+                     f"te asignó: {task.title}", ref_id=task.pk, url="/tareas/")
             if request.htmx:
                 return render(request, "tasks/partials/board_columns.html",
                               _board_context(request.user))
@@ -68,6 +70,9 @@ def edit(request, pk):
                 updated.mark_completed()
             if updated.owner_id != previous_owner_id and updated.owner != request.user:
                 emails.notify_assignment(updated)
+                push(updated.owner, Notification.Kind.ASIGNADA,
+                     f"{request.user.get_full_name() or request.user.username} "
+                     f"te asignó: {updated.title}", ref_id=updated.pk, url="/tareas/")
             if request.htmx:
                 return render(request, "tasks/partials/board_columns.html",
                               _board_context(request.user))
@@ -117,21 +122,29 @@ def history(request):
 
 
 @login_required
-def reminders(request):
-    window = timedelta(minutes=getattr(settings, "REMINDER_WINDOW_MINUTES", 60))
-    now = timezone.now()
-    due_soon = (Task.objects
-                .filter(owner=request.user, due_date__isnull=False,
-                        due_date__gte=now, due_date__lte=now + window)
-                .exclude(status=Task.Status.COMPLETADA))
-    overdue = (Task.objects
-               .filter(owner=request.user, due_date__isnull=False, due_date__lt=now)
-               .exclude(status=Task.Status.COMPLETADA))
-    return JsonResponse({
-        "due_soon": [{"id": t.pk, "title": t.title,
-                      "due": timezone.localtime(t.due_date).strftime("%d/%m %H:%M")}
-                     for t in due_soon],
-        "overdue": [{"id": t.pk, "title": t.title,
-                     "due": timezone.localtime(t.due_date).strftime("%d/%m %H:%M")}
-                    for t in overdue],
-    })
+def proposals(request):
+    """Buzón de tareas propuestas por otros, pendientes de mi aprobación."""
+    items = (Task.objects.filter(owner=request.user, status=Task.Status.PROPUESTA)
+             .select_related("assigned_by").order_by("-created_at"))
+    return render(request, "tasks/proposals.html", {"items": items})
+
+
+@login_required
+def proposal_decide(request, pk, decision):
+    task = get_object_or_404(Task, pk=pk, owner=request.user,
+                             status=Task.Status.PROPUESTA)
+    if request.method != "POST" or decision not in ("aceptar", "rechazar"):
+        return redirect("tasks:proposals")
+    me = request.user.get_full_name() or request.user.username
+    if decision == "aceptar":
+        task.status = Task.Status.PENDIENTE
+        task.save(update_fields=["status"])
+        if task.assigned_by:
+            push(task.assigned_by, Notification.Kind.PROPUESTA_ACEPTADA,
+                 f"{me} aceptó tu propuesta: {task.title}", ref_id=task.pk)
+    else:
+        if task.assigned_by:
+            push(task.assigned_by, Notification.Kind.PROPUESTA_RECHAZADA,
+                 f"{me} rechazó tu propuesta: {task.title}")
+        task.delete()
+    return redirect("tasks:proposals")

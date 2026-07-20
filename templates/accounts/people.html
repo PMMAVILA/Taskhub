@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Personas — MDY TaskHub{% endblock %}
+{% block content %}
+<h2 class="text-2xl font-bold text-slate-800 mb-2">Personas</h2>
+<p class="text-sm text-slate-500 mb-6">Busca a un compañero para ver sus tareas, su agenda o proponerle una tarea.</p>
+
+<form method="get" class="mb-6 max-w-md">
+  <div class="flex gap-2">
+    <input type="text" name="q" value="{{ query }}" placeholder="Nombre, usuario o equipo…"
+           class="flex-1 border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+    <button class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 rounded-lg">Buscar</button>
+  </div>
+</form>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl">
+  {% for u in users %}
+  <a href="{% url 'accounts:profile' u.username %}"
+     class="bg-white rounded-xl shadow p-4 hover:ring-2 hover:ring-indigo-300 transition flex items-center gap-3
+            {% if u == user %}opacity-60{% endif %}">
+    <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold shrink-0">
+      {{ u.first_name|default:u.username|slice:":1"|upper }}</div>
+    <div class="min-w-0">
+      <p class="font-medium text-slate-800 truncate">{{ u.get_full_name|default:u.username }}
+        {% if u == user %}<span class="text-xs text-slate-400">(tú)</span>{% endif %}</p>
+      <p class="text-xs text-slate-400 truncate">
+        {{ u.profile.team|default:"Sin equipo" }} · {{ u.profile.get_role_display }}</p>
+    </div>
+  </a>
+  {% empty %}
+  <p class="text-slate-400 col-span-full">Sin resultados para "{{ query }}".</p>
+  {% endfor %}
+</div>
+{% endblock %}

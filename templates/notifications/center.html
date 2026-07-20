@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Notificaciones — MDY TaskHub{% endblock %}
+{% block content %}
+<h2 class="text-2xl font-bold text-slate-800 mb-2">Notificaciones</h2>
+<p class="text-sm text-slate-500 mb-6">Historial de avisos con fecha y hora.</p>
+
+<div class="bg-white rounded-xl shadow divide-y divide-slate-100 max-w-2xl">
+  {% for n in items %}
+  <div class="p-4 flex gap-3 items-start {% if not n.read %}bg-indigo-50/50{% endif %}">
+    <span class="text-lg shrink-0">
+      {% if n.kind == 'asignada' %}📌{% elif n.kind == 'propuesta' %}📬
+      {% elif n.kind == 'prop_ok' %}✅{% elif n.kind == 'prop_no' %}❌
+      {% elif n.kind == 'vence' %}⏳{% elif n.kind == 'vencida' %}🚨
+      {% elif n.kind == 'evento' %}📅{% else %}🔔{% endif %}</span>
+    <div class="min-w-0 flex-1">
+      {% if n.url %}<a href="{{ n.url }}" class="text-sm text-slate-700 hover:text-indigo-600">{{ n.text }}</a>
+      {% else %}<p class="text-sm text-slate-700">{{ n.text }}</p>{% endif %}
+      <p class="text-xs text-slate-400 mt-0.5">{{ n.created_at|date:"l d/m/Y H:i" }} · {{ n.get_kind_display }}</p>
+    </div>
+  </div>
+  {% empty %}
+  <p class="p-6 text-slate-400">Aún no tienes notificaciones.</p>
+  {% endfor %}
+</div>
+{% endblock %}

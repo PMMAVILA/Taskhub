@@ -20,8 +20,10 @@ def home(request):
         "in_progress_count": my_tasks.filter(status=Task.Status.EN_PROGRESO).count(),
         "completed_today": my_tasks.filter(status=Task.Status.COMPLETADA,
                                            completed_at__date=today).count(),
-        "overdue": [t for t in my_tasks.exclude(status=Task.Status.COMPLETADA) if t.is_overdue],
-        "next_due": (my_tasks.exclude(status=Task.Status.COMPLETADA)
+        "overdue": [t for t in my_tasks.exclude(
+            status__in=[Task.Status.COMPLETADA, Task.Status.PROPUESTA]) if t.is_overdue],
+        "next_due": (my_tasks.exclude(
+                        status__in=[Task.Status.COMPLETADA, Task.Status.PROPUESTA])
                      .filter(due_date__isnull=False, due_date__gte=timezone.now())
                      .order_by("due_date")[:5]),
     }
@@ -66,7 +68,8 @@ def reports(request):
                 if week_start <= timezone.localtime(log.completed_at).date() < week_end]
         on_time = sum(1 for log in logs
                       if not log.task.due_date or log.completed_at <= log.task.due_date)
-        open_tasks = Task.objects.filter(owner=member).exclude(status=Task.Status.COMPLETADA)
+        open_tasks = Task.objects.filter(owner=member).exclude(
+            status__in=[Task.Status.COMPLETADA, Task.Status.PROPUESTA])
         rows.append({
             "member": member,
             "completed": len(logs),
