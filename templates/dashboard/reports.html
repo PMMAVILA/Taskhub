@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Reportes — MDY TaskHub{% endblock %}
+{% block content %}
+<div class="flex justify-between items-center flex-wrap gap-3 mb-2">
+  <h2 class="text-2xl font-bold text-slate-800">Reporte semanal del equipo</h2>
+  <div class="flex gap-2 text-sm">
+    <a href="{% url 'dashboard:reports' %}"
+       class="px-3 py-1.5 rounded-lg {% if not prev_week %}bg-indigo-600 text-white{% else %}bg-white text-slate-600 shadow{% endif %}">Semana actual</a>
+    <a href="{% url 'dashboard:reports' %}?semana=anterior"
+       class="px-3 py-1.5 rounded-lg {% if prev_week %}bg-indigo-600 text-white{% else %}bg-white text-slate-600 shadow{% endif %}">Semana anterior</a>
+  </div>
+</div>
+<p class="text-sm text-slate-500 mb-6">Del {{ week_start|date:"d/m/Y" }} al {{ week_end|date:"d/m/Y" }}</p>
+
+<div class="bg-white rounded-xl shadow overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="text-left text-xs uppercase tracking-wide text-slate-500 border-b">
+        <th class="px-4 py-3">Colaborador</th>
+        <th class="px-4 py-3 text-center">Completadas</th>
+        <th class="px-4 py-3 text-center">Puntos</th>
+        <th class="px-4 py-3 text-center">% a tiempo</th>
+        <th class="px-4 py-3 text-center">Vencidas ahora</th>
+        <th class="px-4 py-3 text-center">En progreso</th>
+        <th class="px-4 py-3 text-center">Racha</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for r in rows %}
+      <tr class="{% if r.member == user %}bg-indigo-50/50{% endif %}">
+        <td class="px-4 py-3">
+          <p class="font-medium text-slate-700">{{ r.member.get_full_name|default:r.member.username }}</p>
+          <p class="text-xs text-slate-400">{{ r.member.profile.team|default:"Sin equipo" }} · {{ r.member.profile.get_role_display }}</p>
+        </td>
+        <td class="px-4 py-3 text-center font-semibold text-slate-700">{{ r.completed }}</td>
+        <td class="px-4 py-3 text-center font-semibold text-indigo-600">{{ r.points }}</td>
+        <td class="px-4 py-3 text-center">
+          {% if r.on_time_pct is not None %}
+          <span class="{% if r.on_time_pct >= 80 %}text-emerald-600{% elif r.on_time_pct >= 50 %}text-amber-600{% else %}text-red-600{% endif %} font-semibold">{{ r.on_time_pct }}%</span>
+          {% else %}<span class="text-slate-300">—</span>{% endif %}
+        </td>
+        <td class="px-4 py-3 text-center">
+          {% if r.overdue_now %}<span class="text-red-600 font-semibold">{{ r.overdue_now }}</span>
+          {% else %}<span class="text-slate-300">0</span>{% endif %}
+        </td>
+        <td class="px-4 py-3 text-center text-slate-600">{{ r.in_progress }}</td>
+        <td class="px-4 py-3 text-center">{% if r.streak %}🔥 {{ r.streak }}{% else %}<span class="text-slate-300">—</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="text-xs text-slate-400 mt-3">Puntos: Alta 15 · Media 10 · Baja 5 · Bono puntualidad +5. "% a tiempo" = completadas antes de su fecha límite.</p>
+{% endblock %}

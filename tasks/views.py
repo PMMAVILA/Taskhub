@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from datetime import timedelta
 
+from . import emails
 from .forms import TaskForm
 from .models import Task
 
@@ -28,19 +29,21 @@ def board(request):
 @login_required
 def create(request):
     if request.method == "POST":
-        form = TaskForm(request.POST)
+        form = TaskForm(request.POST, user=request.user)
         if form.is_valid():
             task = form.save(commit=False)
-            task.owner = request.user
+            task.owner = form.cleaned_data.get("owner") or request.user
             task.assigned_by = request.user
-            task.team = getattr(request.user.profile, "team", None)
+            task.team = getattr(task.owner.profile, "team", None)
             task.save()
+            if task.owner != request.user:
+                emails.notify_assignment(task)
             if request.htmx:
                 return render(request, "tasks/partials/board_columns.html",
                               _board_context(request.user))
             return redirect("tasks:board")
     else:
-        form = TaskForm()
+        form = TaskForm(user=request.user)
     return render(request, "tasks/partials/task_form.html", {"form": form, "action": "create"})
 
 
@@ -50,17 +53,27 @@ def edit(request, pk):
     if not task.can_edit(request.user):
         return HttpResponseForbidden()
     if request.method == "POST":
-        form = TaskForm(request.POST, instance=task)
+        form = TaskForm(request.POST, instance=task, user=request.user)
         if form.is_valid():
-            updated = form.save()
+            previous_owner_id = task.owner_id
+            updated = form.save(commit=False)
+            new_owner = form.cleaned_data.get("owner")
+            if new_owner:
+                updated.owner = new_owner
+                updated.team = getattr(new_owner.profile, "team", None)
+            if updated.due_date and updated.due_date > timezone.now():
+                updated.overdue_notified = False  # reprogramada: puede volver a avisar
+            updated.save()
             if updated.status == Task.Status.COMPLETADA and updated.completed_at is None:
                 updated.mark_completed()
+            if updated.owner_id != previous_owner_id and updated.owner != request.user:
+                emails.notify_assignment(updated)
             if request.htmx:
                 return render(request, "tasks/partials/board_columns.html",
                               _board_context(request.user))
             return redirect("tasks:board")
     else:
-        form = TaskForm(instance=task)
+        form = TaskForm(instance=task, user=request.user)
     return render(request, "tasks/partials/task_form.html",
                   {"form": form, "action": "edit", "task": task})
 

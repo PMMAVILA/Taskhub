@@ -1,6 +1,7 @@
 """Sincronización de calendarios externos (ICS) y Notion hacia CalendarEvent."""
 import json
 import re
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone as dt_timezone
 
@@ -66,13 +67,37 @@ def _fetch(url, headers=None):
         return resp.read().decode("utf-8", errors="replace")
 
 
+def _friendly_error(exc, feed):
+    """Traduce errores técnicos a mensajes accionables para el usuario."""
+    is_google = "google.com" in feed.ics_url
+    if isinstance(exc, urllib.error.HTTPError):
+        if exc.code in (401, 403) or (exc.code == 404 and is_google):
+            if is_google:
+                return ("Google rechazó la URL. Si tu cuenta es de empresa (Workspace), el "
+                        "administrador debe habilitar el uso compartido externo del calendario "
+                        "para que exista la 'dirección secreta iCal' (ver instrucciones abajo).")
+            return "El servidor rechazó la URL (¿el calendario es privado o el enlace expiró?)."
+        if exc.code == 404:
+            return "URL no encontrada (404): revisa que copiaste el enlace completo."
+        return f"El servidor respondió con error HTTP {exc.code}."
+    if isinstance(exc, urllib.error.URLError):
+        return "No se pudo conectar con el servidor del calendario (¿URL mal escrita?)."
+    return str(exc)[:200]
+
+
 def sync_feed(feed):
     """Descarga el ICS del feed y reemplaza sus eventos en la ventana de sync."""
     try:
-        events = parse_ics(_fetch(feed.ics_url))
+        content = _fetch(feed.ics_url)
+        if "BEGIN:VCALENDAR" not in content[:2000]:
+            raise ValueError("La URL respondió, pero no con un calendario ICS: "
+                             "verifica que sea el enlace .ics (no la página del calendario).")
+        events = parse_ics(content)
     except Exception as exc:  # red, formato, timeout: se reporta en la UI
-        feed.last_error = str(exc)[:300]
-        feed.save(update_fields=["last_error"])
+        feed.last_error = _friendly_error(exc, feed)
+        # También se registra el intento para que el tick horario no lo reintente cada 5 min
+        feed.last_synced = timezone.now()
+        feed.save(update_fields=["last_error", "last_synced"])
         return 0
     now = timezone.now()
     window_start, window_end = now - timedelta(days=1), now + timedelta(days=SYNC_WINDOW_DAYS)
@@ -113,8 +138,15 @@ def sync_notion(integration):
         with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT) as resp:
             data = json.load(resp)
     except Exception as exc:
-        integration.last_error = str(exc)[:300]
-        integration.save(update_fields=["last_error"])
+        if isinstance(exc, urllib.error.HTTPError) and exc.code == 401:
+            integration.last_error = "Token inválido: revisa el token de integración en notion.so/my-integrations."
+        elif isinstance(exc, urllib.error.HTTPError) and exc.code == 404:
+            integration.last_error = ("Base de datos no encontrada: revisa el ID y que la base esté "
+                                      "compartida con tu integración (menú ··· → Connections).")
+        else:
+            integration.last_error = str(exc)[:300]
+        integration.last_synced = timezone.now()
+        integration.save(update_fields=["last_error", "last_synced"])
         return 0
 
     CalendarEvent.objects.filter(owner=integration.owner,

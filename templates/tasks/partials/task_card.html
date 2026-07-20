@@ -9,6 +9,9 @@
   {% if task.description %}
   <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ task.description }}</p>
   {% endif %}
+  {% if task.assigned_by and task.assigned_by_id != task.owner_id %}
+  <p class="text-[10px] text-indigo-500 mt-1">Asignada por {{ task.assigned_by.get_full_name|default:task.assigned_by.username }}</p>
+  {% endif %}
   {% if task.due_date %}
   <p class="text-xs mt-2 {% if task.is_overdue %}text-red-600 font-semibold{% else %}text-slate-400{% endif %}">
     📅 {{ task.due_date|date:"d/m H:i" }}{% if task.is_overdue %} · VENCIDA{% endif %}</p>

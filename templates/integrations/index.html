@@ -16,11 +16,34 @@
   <!-- Calendarios ICS -->
   <div class="bg-white rounded-xl shadow p-5">
     <h3 class="font-semibold text-slate-700 mb-1">📅 Google Calendar / Outlook-Teams</h3>
-    <p class="text-xs text-slate-500 mb-4">
-      Pega la <b>dirección secreta en formato iCal</b> de tu calendario.
-      En Google: Configuración del calendario → "Dirección secreta en formato iCal".
-      En Outlook/Teams: Configuración → Calendario compartido → publicar calendario (ICS).
-    </p>
+    <p class="text-xs text-slate-500 mb-2">Pega la URL ICS de tu calendario (también sirve un enlace <code>webcal://</code>).</p>
+    <details class="mb-2 text-xs text-slate-600">
+      <summary class="cursor-pointer font-medium text-slate-700">📖 Cómo obtenerla en Google Calendar</summary>
+      <ol class="list-decimal ml-4 mt-1 space-y-1">
+        <li>Abre <a class="text-indigo-600 underline" href="https://calendar.google.com" target="_blank">calendar.google.com</a> en computadora.</li>
+        <li>En la lista de la izquierda, pasa el mouse sobre tu calendario → ⋮ → <b>Configuración y uso compartido</b>.</li>
+        <li>Baja hasta <b>"Dirección secreta en formato iCal"</b> y cópiala.</li>
+      </ol>
+      <p class="mt-2 p-2 bg-amber-50 rounded text-amber-800">
+        <b>⚠ Cuenta de empresa (Google Workspace):</b> si no ves la "dirección secreta" o al conectar
+        aparece un error de permiso, es porque tu organización tiene bloqueado compartir calendarios
+        hacia afuera. El administrador de Google Workspace debe habilitarlo en:
+        <b>admin.google.com → Apps → Google Workspace → Calendario → Configuración de uso compartido →
+        Uso compartido externo</b> → permitir "Compartir toda la información". Es un cambio de un minuto
+        y aplica a toda la organización. Alternativa sin admin: comparte tu calendario de empresa con
+        una cuenta Gmail personal y conecta la dirección secreta de esa cuenta.
+      </p>
+    </details>
+    <details class="mb-4 text-xs text-slate-600">
+      <summary class="cursor-pointer font-medium text-slate-700">📖 Cómo obtenerla en Outlook / Teams</summary>
+      <ol class="list-decimal ml-4 mt-1 space-y-1">
+        <li>Abre <a class="text-indigo-600 underline" href="https://outlook.office.com/calendar" target="_blank">outlook.office.com/calendar</a>.</li>
+        <li>⚙ Configuración → <b>Calendario → Calendarios compartidos</b>.</li>
+        <li>En "Publicar un calendario": elige tu calendario, permiso "Puede ver todos los detalles" → <b>Publicar</b>.</li>
+        <li>Copia el enlace <b>ICS</b> que aparece.</li>
+      </ol>
+      <p class="mt-1 text-slate-500">Las reuniones de Teams viven en este mismo calendario de Outlook.</p>
+    </details>
     {% for feed in feeds %}
     <div class="border border-slate-200 rounded-lg p-3 mb-2">
       <div class="flex justify-between items-center gap-2">

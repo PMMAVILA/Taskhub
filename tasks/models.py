@@ -31,6 +31,7 @@ class Task(models.Model):
     due_date = models.DateTimeField("fecha límite", null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
+    overdue_notified = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["due_date", "-priority"]

@@ -31,8 +31,27 @@ variables de entorno + superusuario inicial):
   uso. Crea un monitor HTTP gratuito en https://uptimerobot.com apuntando a la URL de
   la app cada 5 minutos y quedará siempre despierta (las 750 h/mes gratuitas cubren
   el mes completo de un solo servicio).
-- La sincronización horaria de calendarios (`sync_calendars`) requiere un Cron Job
-  (de pago en Render); mientras tanto el botón 🔄 Sync manual cubre la necesidad.
+- **Sincronización automática + correos de vencidas sin cron**: apunta el monitor de
+  UptimeRobot a `https://TU-APP/integraciones/tick/` (en vez de la raíz). Cada visita
+  mantiene la app despierta Y sincroniza los calendarios con más de 1 h de antigüedad
+  y envía los correos de tareas vencidas pendientes.
+
+## Correos de notificación (asignación de tareas y vencimientos)
+
+Define estas variables de entorno en Render (Environment → Add). Sin ellas la app
+funciona igual pero no envía correos. Con Gmail: activa verificación en 2 pasos y
+crea una "contraseña de aplicación" en https://myaccount.google.com/apppasswords.
+
+| Variable | Ejemplo |
+|---|---|
+| `EMAIL_HOST` | `smtp.gmail.com` |
+| `EMAIL_PORT` | `587` |
+| `EMAIL_HOST_USER` | `tucorreo@gmail.com` |
+| `EMAIL_HOST_PASSWORD` | (contraseña de aplicación de 16 letras) |
+| `DEFAULT_FROM_EMAIL` | `MDY TaskHub <tucorreo@gmail.com>` |
+
+Cada usuario debe tener su **correo electrónico** definido en `/admin/` → Usuarios
+para poder recibir avisos.
 
 ## Opción B: Servidor Windows interno
 

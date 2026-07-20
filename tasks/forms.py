@@ -13,6 +13,12 @@ class TaskForm(forms.ModelForm):
             "description": forms.Textarea(attrs={"rows": 3}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["due_date"].input_formats = ["%Y-%m-%dT%H:%M"]
+        # Los superiores pueden elegir a quién asignar la tarea
+        if user is not None and user.profile.is_superior:
+            self.fields["owner"] = forms.ModelChoiceField(
+                queryset=user.profile.visible_users().order_by("first_name", "username"),
+                initial=user.pk, label="Responsable",
+                help_text="A quién se le asigna esta tarea")

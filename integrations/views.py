@@ -1,10 +1,48 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
+from tasks import emails
+from tasks.models import Task
 from . import services
 from .forms import FeedForm, NotionForm
 from .models import CalendarFeed, NotionIntegration
+
+SYNC_EVERY = timedelta(hours=1)
+
+
+def tick(request):
+    """Endpoint público para el monitor externo (UptimeRobot cada 5 min).
+
+    Aprovecha cada visita para (a) sincronizar los calendarios que llevan más
+    de una hora sin actualizarse y (b) enviar correos de tareas recién vencidas.
+    El filtro por antigüedad hace que sea inocuo aunque lo visiten seguido.
+    """
+    cutoff = timezone.now() - SYNC_EVERY
+    stale = Q(last_synced__isnull=True) | Q(last_synced__lt=cutoff)
+
+    feeds_synced = sum(1 for f in CalendarFeed.objects.filter(stale)
+                       if services.sync_feed(f) or True)
+    notions_synced = sum(1 for n in NotionIntegration.objects.filter(stale)
+                         if services.sync_notion(n) or True)
+
+    overdue = (Task.objects.filter(due_date__lt=timezone.now(), overdue_notified=False)
+               .exclude(status=Task.Status.COMPLETADA)
+               .select_related("owner"))
+    notified = 0
+    for task in overdue:
+        emails.notify_overdue(task)
+        task.overdue_notified = True
+        task.save(update_fields=["overdue_notified"])
+        notified += 1
+
+    return JsonResponse({"ok": True, "feeds_synced": feeds_synced,
+                         "notion_synced": notions_synced, "overdue_notified": notified})
 
 
 @login_required
