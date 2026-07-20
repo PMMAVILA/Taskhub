@@ -1,35 +1,53 @@
-<div id="board-columns" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+<div id="board-columns" class="grid grid-cols-1 md:grid-cols-3 gap-4" data-editable="{% if editable %}1{% else %}0{% endif %}">
   <div class="bg-slate-200/60 rounded-xl p-3">
     <h3 class="font-semibold text-slate-700 text-sm uppercase tracking-wide mb-3">
       Prioridad <span class="text-slate-400">({{ priority_tasks|length }})</span></h3>
-    <div class="space-y-2">
+    <div class="space-y-2 kanban-col min-h-[2rem]" data-status="pendiente">
       {% for task in priority_tasks %}
         {% include "tasks/partials/task_card.html" %}
       {% empty %}
-      <p class="text-xs text-slate-400 px-1">Sin tareas pendientes.</p>
+      <p class="text-xs text-slate-400 px-1 kanban-empty">Sin tareas pendientes.</p>
       {% endfor %}
     </div>
   </div>
   <div class="bg-slate-200/60 rounded-xl p-3">
     <h3 class="font-semibold text-slate-700 text-sm uppercase tracking-wide mb-3">
       En progreso <span class="text-slate-400">({{ in_progress_tasks|length }})</span></h3>
-    <div class="space-y-2">
+    <div class="space-y-2 kanban-col min-h-[2rem]" data-status="en_progreso">
       {% for task in in_progress_tasks %}
         {% include "tasks/partials/task_card.html" %}
       {% empty %}
-      <p class="text-xs text-slate-400 px-1">Nada en progreso.</p>
+      <p class="text-xs text-slate-400 px-1 kanban-empty">Nada en progreso.</p>
       {% endfor %}
     </div>
   </div>
   <div class="bg-emerald-100/60 rounded-xl p-3">
     <h3 class="font-semibold text-emerald-800 text-sm uppercase tracking-wide mb-3">
       Completadas <span class="text-emerald-500">({{ completed_tasks|length }})</span></h3>
-    <div class="space-y-2">
+    <div class="space-y-2 kanban-col min-h-[2rem]" data-status="completada">
       {% for task in completed_tasks %}
         {% include "tasks/partials/task_card.html" %}
       {% empty %}
-      <p class="text-xs text-emerald-600/60 px-1">Aún nada completado.</p>
+      <p class="text-xs text-emerald-600/60 px-1 kanban-empty">Aún nada completado.</p>
       {% endfor %}
     </div>
   </div>
 </div>
+<script>
+(function initKanbanDrag() {
+  const root = document.getElementById("board-columns");
+  if (!root || root.dataset.editable !== "1" || typeof Sortable === "undefined") return;
+  root.querySelectorAll(".kanban-col").forEach((col) => {
+    Sortable.create(col, {
+      group: "kanban-tasks", animation: 150, ghostClass: "opacity-40",
+      filter: "button, a", preventOnFilter: false,
+      onAdd(evt) {
+        const taskId = evt.item.dataset.taskId;
+        const status = evt.to.dataset.status;
+        if (!taskId || !status) return;
+        htmx.ajax("POST", `/tareas/${taskId}/estado/${status}/`, {target: "#board-columns", swap: "outerHTML"});
+      },
+    });
+  });
+})();
+</script>

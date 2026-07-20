@@ -1,14 +1,38 @@
+import json
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
 
 from agenda.models import CalendarEvent
 from tasks.models import Task
-from .models import Notification, push
+from .models import Notification, PushSubscription, push
+from .webpush import web_push_enabled
+
+SERVICE_WORKER_JS = """
+self.addEventListener('push', function(event) {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) {}
+  event.waitUntil(self.registration.showNotification(data.title || 'MDY TaskHub', {
+    body: data.body || '',
+    icon: '/static/favicon.svg',
+    data: {url: data.url || '/'},
+  }));
+});
+self.addEventListener('notificationclick', function(event) {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(clients.openWindow(url));
+});
+"""
+
+
+def service_worker(request):
+    """Se sirve en /sw.js (no bajo /static/) para que su alcance cubra todo el sitio."""
+    return HttpResponse(SERVICE_WORKER_JS, content_type="application/javascript")
 
 
 def _refresh_time_alerts(user):
@@ -54,4 +78,37 @@ def center(request):
     """Campana: historial de notificaciones. Visitarla las marca como leídas."""
     notifications = list(request.user.notifications.all()[:100])
     request.user.notifications.filter(read=False).update(read=True, popped=True)
-    return render(request, "notifications/center.html", {"items": notifications})
+    return render(request, "notifications/center.html", {
+        "items": notifications,
+        "web_push_enabled": web_push_enabled(),
+        "vapid_public_key": settings.VAPID_PUBLIC_KEY,
+        "is_subscribed": request.user.push_subscriptions.exists(),
+    })
+
+
+@login_required
+def push_subscribe(request):
+    if request.method != "POST":
+        return HttpResponseBadRequest()
+    try:
+        data = json.loads(request.body)
+        keys = data["keys"]
+        PushSubscription.objects.update_or_create(
+            endpoint=data["endpoint"],
+            defaults={"user": request.user, "p256dh": keys["p256dh"], "auth": keys["auth"]})
+    except (KeyError, ValueError, TypeError):
+        return HttpResponseBadRequest()
+    return JsonResponse({"ok": True})
+
+
+@login_required
+def push_unsubscribe(request):
+    if request.method != "POST":
+        return HttpResponseBadRequest()
+    try:
+        endpoint = json.loads(request.body).get("endpoint")
+    except ValueError:
+        endpoint = None
+    if endpoint:
+        request.user.push_subscriptions.filter(endpoint=endpoint).delete()
+    return JsonResponse({"ok": True})

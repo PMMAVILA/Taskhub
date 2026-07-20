@@ -6,7 +6,7 @@ from .models import Meeting
 class MeetingForm(forms.ModelForm):
     class Meta:
         model = Meeting
-        fields = ["title", "description", "location", "start_at", "end_at",
+        fields = ["title", "description", "location", "video_call", "start_at", "end_at",
                  "attendees", "external_emails"]
         widgets = {
             "start_at": forms.DateTimeInput(attrs={"type": "datetime-local"},
@@ -18,7 +18,8 @@ class MeetingForm(forms.ModelForm):
             "external_emails": forms.TextInput(attrs={"placeholder": "correo1@empresa.com, correo2@ejemplo.com"}),
             "attendees": forms.CheckboxSelectMultiple(),
         }
-        labels = {"attendees": "Asistentes internos", "external_emails": "Invitados externos"}
+        labels = {"attendees": "Asistentes internos", "external_emails": "Invitados externos",
+                 "video_call": "📹 Generar videollamada de Google Meet"}
 
     def __init__(self, *args, organizer=None, **kwargs):
         super().__init__(*args, **kwargs)

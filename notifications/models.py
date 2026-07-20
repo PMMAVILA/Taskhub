@@ -15,6 +15,9 @@ class Notification(models.Model):
         VENCIDA = "vencida", "Tarea vencida"
         EVENTO = "evento", "Evento próximo"
         REUNION = "reunion", "Reunión agendada"
+        MENCION = "mencion", "Mención en comentario"
+        ESCALADA = "escalada", "Tarea escalada al superior"
+        RACHA = "racha", "Racha en riesgo"
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
     kind = models.CharField(max_length=12, choices=Kind.choices)
@@ -34,12 +37,48 @@ class Notification(models.Model):
         return f"[{self.get_kind_display()}] {self.text[:50]}"
 
 
+class PushSubscription(models.Model):
+    """Suscripción de notificaciones push del navegador (Web Push API):
+    llega el aviso aunque la pestaña esté cerrada. Un usuario puede tener
+    varias (un dispositivo/navegador cada una)."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="push_subscriptions")
+    endpoint = models.URLField(max_length=500, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=200)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "suscripción push"
+        verbose_name_plural = "suscripciones push"
+
+
+CRITICAL_KINDS = {Notification.Kind.VENCIDA, Notification.Kind.ESCALADA,
+                  Notification.Kind.PROPUESTA_RECHAZADA}
+
+
 def push(user, kind, text, ref_id=None, url=""):
     """Crea una notificación. Con ref_id es idempotente (no duplica el aviso
-    del mismo objeto y tipo, p. ej. la misma tarea vencida)."""
+    del mismo objeto y tipo, p. ej. la misma tarea vencida). Los tipos
+    críticos además se reenvían al webhook de Slack/Teams del usuario, si
+    tiene uno configurado."""
     if ref_id is not None:
-        Notification.objects.get_or_create(
+        notif, created = Notification.objects.get_or_create(
             user=user, kind=kind, ref_id=ref_id,
             defaults={"text": text, "url": url})
     else:
-        Notification.objects.create(user=user, kind=kind, text=text, url=url)
+        notif = Notification.objects.create(user=user, kind=kind, text=text, url=url)
+        created = True
+    if created:
+        if kind in CRITICAL_KINDS:
+            _push_to_webhook(user, text)
+        from .webpush import send_web_push
+        send_web_push(user, "MDY TaskHub", text, url)
+    return notif
+
+
+def _push_to_webhook(user, text):
+    from integrations.models import WebhookConfig
+    from integrations import services as integ_services
+    config = WebhookConfig.objects.filter(owner=user).first()
+    if config:
+        integ_services.send_webhook(config, f"🔔 MDY TaskHub: {text}")

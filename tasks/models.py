@@ -1,8 +1,25 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.db import models
 from django.utils import timezone
 
 from accounts.models import Team
+
+RECURRENCE_CHOICES = [
+    ("", "No se repite"),
+    ("diaria", "Diaria"),
+    ("semanal", "Semanal"),
+    ("mensual", "Mensual"),
+]
+
+
+def _add_months(dt, months):
+    month_index = dt.year * 12 + (dt.month - 1) + months
+    year, month = month_index // 12, month_index % 12 + 1
+    day = min(dt.day, [31, 29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28,
+                       31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1])
+    return dt.replace(year=year, month=month, day=day)
 
 
 class TaskGroup(models.Model):
@@ -43,8 +60,11 @@ class Task(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     overdue_notified = models.BooleanField(default=False)
+    escalated_notified = models.BooleanField(default=False)
     group = models.ForeignKey(TaskGroup, on_delete=models.SET_NULL, null=True, blank=True,
                               related_name="tasks", verbose_name="tarea conjunta")
+    recurrence = models.CharField("se repite", max_length=10, choices=RECURRENCE_CHOICES,
+                                  blank=True, default="")
 
     class Meta:
         ordering = ["due_date", "-priority"]
@@ -64,6 +84,24 @@ class Task(models.Model):
         self.save()
         TaskCompletionLog.objects.create(task=self, user=self.owner, completed_at=self.completed_at)
         self.sync_group_status()
+        self.spawn_next_occurrence()
+
+    def spawn_next_occurrence(self):
+        """Si la tarea se repite, crea la siguiente ocurrencia con la fecha
+        límite corrida. Las tareas conjuntas solo generan la siguiente copia
+        para el responsable principal (evita duplicar el grupo)."""
+        if not self.recurrence or not self.due_date:
+            return None
+        if self.recurrence == "diaria":
+            next_due = self.due_date + timedelta(days=1)
+        elif self.recurrence == "semanal":
+            next_due = self.due_date + timedelta(weeks=1)
+        else:
+            next_due = _add_months(self.due_date, 1)
+        return Task.objects.create(
+            title=self.title, description=self.description, owner=self.owner,
+            assigned_by=self.assigned_by, team=self.team, priority=self.priority,
+            due_date=next_due, recurrence=self.recurrence, status=Task.Status.PENDIENTE)
 
     def can_edit(self, user):
         return user.pk in (self.owner_id, self.assigned_by_id)
@@ -93,6 +131,30 @@ class Task(models.Model):
             else:
                 sibling.completed_at = None
                 sibling.save(update_fields=["status", "completed_at"])
+
+
+class TaskAttachment(models.Model):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="attachments")
+    file = models.FileField("archivo", upload_to="task_attachments/%Y/%m/")
+    uploaded_by = models.ForeignKey(User, on_delete=models.CASCADE)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-uploaded_at"]
+
+    def filename(self):
+        return self.file.name.rsplit("/", 1)[-1]
+
+
+class TaskComment(models.Model):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="comments")
+    author = models.ForeignKey(User, on_delete=models.CASCADE, related_name="task_comments")
+    text = models.TextField("comentario", max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        verbose_name = "comentario"
 
 
 class TaskCompletionLog(models.Model):

@@ -1,7 +1,7 @@
 from django import forms
 from django.core.validators import URLValidator
 
-from .models import CalendarFeed, NotionIntegration
+from .models import CalendarFeed, NotionIntegration, WebhookConfig
 
 
 class FeedForm(forms.ModelForm):
@@ -27,3 +27,10 @@ class NotionForm(forms.ModelForm):
         model = NotionIntegration
         fields = ["token", "database_id"]
         widgets = {"token": forms.PasswordInput(render_value=True)}
+
+
+class WebhookForm(forms.ModelForm):
+    class Meta:
+        model = WebhookConfig
+        fields = ["kind", "url"]
+        widgets = {"url": forms.TextInput(attrs={"placeholder": "https://hooks.slack.com/services/..."})}

@@ -12,6 +12,17 @@
 </div>
 <p class="text-sm text-slate-500 mb-6">Del {{ week_start|date:"d/m/Y" }} al {{ week_end|date:"d/m/Y" }}</p>
 
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+  <div class="bg-white rounded-xl shadow p-4">
+    <h3 class="text-sm font-semibold text-slate-600 mb-2">Tendencia últimas 8 semanas</h3>
+    <canvas id="trendChart" height="160"></canvas>
+  </div>
+  <div class="bg-white rounded-xl shadow p-4">
+    <h3 class="text-sm font-semibold text-slate-600 mb-2">Puntos por persona (semana mostrada)</h3>
+    <canvas id="memberChart" height="160"></canvas>
+  </div>
+</div>
+
 <div class="bg-white rounded-xl shadow overflow-x-auto">
   <table class="w-full text-sm">
     <thead>
@@ -51,4 +62,26 @@
   </table>
 </div>
 <p class="text-xs text-slate-400 mt-3">Puntos: Alta 15 · Media 10 · Baja 5 · Bono puntualidad +5. "% a tiempo" = completadas antes de su fecha límite.</p>
+<script>
+  const chartData = {{ chart_data }};
+  new Chart(document.getElementById("trendChart"), {
+    type: "line",
+    data: {
+      labels: chartData.trend_labels,
+      datasets: [
+        {label: "Puntos", data: chartData.trend_points, borderColor: "#4f46e5",
+         backgroundColor: "rgba(79,70,229,0.1)", tension: 0.3, fill: true},
+        {label: "Completadas", data: chartData.trend_completed, borderColor: "#10b981",
+         backgroundColor: "rgba(16,185,129,0.1)", tension: 0.3, fill: true},
+      ],
+    },
+    options: {responsive: true, plugins: {legend: {position: "bottom"}}},
+  });
+  new Chart(document.getElementById("memberChart"), {
+    type: "bar",
+    data: {labels: chartData.member_labels, datasets: [
+      {label: "Puntos", data: chartData.member_points, backgroundColor: "#4f46e5"}]},
+    options: {responsive: true, plugins: {legend: {display: false}}},
+  });
+</script>
 {% endblock %}

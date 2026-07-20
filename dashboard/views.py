@@ -1,11 +1,16 @@
+import json
 from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
-from django.http import HttpResponseForbidden
+from django.contrib.auth.models import User
+from django.db.models import Q
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.safestring import mark_safe
 
+from meetings.models import Meeting
 from rewards import services as rewards_services
 from tasks.models import Task, TaskCompletionLog
 
@@ -28,6 +33,35 @@ def home(request):
                      .order_by("due_date")[:5]),
     }
     return render(request, "dashboard/home.html", context)
+
+
+@login_required
+def search(request):
+    """Búsqueda global (Ctrl+K): tareas visibles, personas y reuniones."""
+    q = request.GET.get("q", "").strip()
+    results = {"tasks": [], "people": [], "meetings": []}
+    if len(q) >= 2:
+        visible = request.user.profile.visible_users()
+        tasks = (Task.objects.filter(Q(owner=request.user) | Q(owner__in=visible),
+                                     title__icontains=q)
+                 .exclude(status=Task.Status.PROPUESTA).select_related("owner")[:8])
+        results["tasks"] = [
+            {"title": t.title, "url": f"/tareas/{t.pk}/",
+             "sub": t.owner.get_full_name() or t.owner.username} for t in tasks]
+
+        people = (User.objects.filter(is_active=True)
+                  .filter(Q(username__icontains=q) | Q(first_name__icontains=q) |
+                         Q(last_name__icontains=q)).exclude(pk=request.user.pk)[:8])
+        results["people"] = [
+            {"title": u.get_full_name() or u.username, "url": f"/personas/{u.username}/",
+             "sub": u.profile.team.name if u.profile.team else ""} for u in people]
+
+        meetings = (Meeting.objects.filter(Q(organizer=request.user) | Q(attendees=request.user),
+                                           title__icontains=q).distinct()[:8])
+        results["meetings"] = [
+            {"title": m.title, "url": "/agenda/",
+             "sub": timezone.localtime(m.start_at).strftime("%d/%m %H:%M")} for m in meetings]
+    return JsonResponse(results)
 
 
 @login_required
@@ -81,7 +115,30 @@ def reports(request):
         })
     rows.sort(key=lambda r: r["points"], reverse=True)
 
+    # Tendencia de las últimas 8 semanas (independiente del toggle semana
+    # actual/anterior, para tener siempre la misma referencia de contexto)
+    visible = request.user.profile.visible_users()
+    current_week_start = today - timedelta(days=today.weekday())
+    trend_labels, trend_points, trend_completed = [], [], []
+    for i in range(7, -1, -1):
+        w_start = current_week_start - timedelta(weeks=i)
+        w_end = w_start + timedelta(days=7)
+        week_logs = TaskCompletionLog.objects.filter(
+            user__in=visible, completed_at__date__gte=w_start, completed_at__date__lt=w_end
+        ).select_related("task")
+        trend_labels.append(w_start.strftime("%d/%m"))
+        trend_points.append(sum(rewards_services._log_points(log) for log in week_logs))
+        trend_completed.append(week_logs.count())
+
+    chart_data = mark_safe(json.dumps({
+        "trend_labels": trend_labels, "trend_points": trend_points,
+        "trend_completed": trend_completed,
+        "member_labels": [r["member"].get_full_name() or r["member"].username for r in rows],
+        "member_points": [r["points"] for r in rows],
+    }))
+
     return render(request, "dashboard/reports.html", {
         "rows": rows, "week_start": week_start,
         "week_end": week_end - timedelta(days=1), "prev_week": prev_week,
+        "chart_data": chart_data,
     })

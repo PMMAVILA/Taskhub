@@ -1,6 +1,7 @@
 <form {% if action == "create" %}hx-post="{% url 'tasks:create' %}"
       {% else %}hx-post="{% url 'tasks:edit' task.pk %}"{% endif %}
       hx-target="#board-columns" hx-swap="outerHTML" class="space-y-3">
+  <input type="hidden" name="source" value="{{ source|default:'board' }}">
   {% for field in form %}
   <div>
     <label class="block text-sm font-medium text-slate-700 mb-1">{{ field.label }}</label>

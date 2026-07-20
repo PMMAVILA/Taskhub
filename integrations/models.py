@@ -46,6 +46,26 @@ class GoogleAccount(models.Model):
         return f"Google de {self.owner.get_username()}"
 
 
+class WebhookConfig(models.Model):
+    """Webhook entrante de Slack o Teams para recibir alertas críticas del
+    equipo (tareas vencidas, escaladas, propuestas rechazadas)."""
+
+    class Kind(models.TextChoices):
+        SLACK = "slack", "Slack"
+        TEAMS = "teams", "Microsoft Teams"
+
+    owner = models.OneToOneField(User, on_delete=models.CASCADE, related_name="webhook")
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.SLACK)
+    url = models.URLField("URL del webhook", max_length=500)
+    last_error = models.CharField(max_length=300, blank=True, default="")
+
+    class Meta:
+        verbose_name = "webhook"
+
+    def __str__(self):
+        return f"{self.get_kind_display()} de {self.owner.get_username()}"
+
+
 class NotionIntegration(models.Model):
     """Conexión a una base de datos de Notion por token de integración interna."""
 

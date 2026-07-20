@@ -12,10 +12,11 @@ from django.shortcuts import redirect as _redirect
 from django.urls import reverse
 
 from tasks import emails
+from tasks.automations import run_automations
 from tasks.models import Task
 from . import services
-from .forms import FeedForm, NotionForm
-from .models import CalendarFeed, GoogleAccount, NotionIntegration
+from .forms import FeedForm, NotionForm, WebhookForm
+from .models import CalendarFeed, GoogleAccount, NotionIntegration, WebhookConfig
 
 SYNC_EVERY = timedelta(hours=1)
 
@@ -48,19 +49,24 @@ def tick(request):
         task.save(update_fields=["overdue_notified"])
         notified += 1
 
+    automations = run_automations()
+
     return JsonResponse({"ok": True, "feeds_synced": feeds_synced,
                          "notion_synced": notions_synced, "google_synced": google_synced,
-                         "overdue_notified": notified})
+                         "overdue_notified": notified, **automations})
 
 
 @login_required
 def index(request):
     notion = NotionIntegration.objects.filter(owner=request.user).first()
+    webhook = WebhookConfig.objects.filter(owner=request.user).first()
     return render(request, "integrations/index.html", {
         "feeds": request.user.calendar_feeds.all(),
         "feed_form": FeedForm(),
         "notion": notion,
         "notion_form": NotionForm(instance=notion),
+        "webhook": webhook,
+        "webhook_form": WebhookForm(instance=webhook),
         "google_enabled": services.google_enabled(),
         "google_account": GoogleAccount.objects.filter(owner=request.user).first(),
         "google_redirect_uri": request.build_absolute_uri(reverse("integrations:google_callback")),
@@ -232,4 +238,32 @@ def delete_notion(request):
                                      source=CalendarEvent.Source.NOTION).delete()
         notion.delete()
         messages.success(request, "Notion desconectado.")
+    return redirect("integrations:index")
+
+
+@login_required
+def save_webhook(request):
+    if request.method == "POST":
+        instance = WebhookConfig.objects.filter(owner=request.user).first()
+        form = WebhookForm(request.POST, instance=instance)
+        if form.is_valid():
+            webhook = form.save(commit=False)
+            webhook.owner = request.user
+            webhook.last_error = ""
+            webhook.save()
+            services.send_webhook(webhook, "✅ MDY TaskHub conectado. Aquí llegarán las "
+                                           "alertas críticas del equipo.")
+            if webhook.last_error:
+                messages.warning(request, f"Webhook guardado pero la prueba falló: {webhook.last_error}")
+            else:
+                messages.success(request, "Webhook conectado — revisa el canal, debe haber llegado un mensaje de prueba.")
+    return redirect("integrations:index")
+
+
+@login_required
+def delete_webhook(request):
+    webhook = get_object_or_404(WebhookConfig, owner=request.user)
+    if request.method == "POST":
+        webhook.delete()
+        messages.success(request, "Webhook desconectado.")
     return redirect("integrations:index")

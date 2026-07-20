@@ -10,6 +10,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/htmx.org@1.9.12"></script>
   <script defer src="https://unpkg.com/alpinejs@3.13.10/dist/cdn.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 <body class="bg-slate-100 min-h-screen" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 <div class="flex min-h-screen">
@@ -24,6 +26,14 @@
       {% if user.profile.team %}
       <p class="text-xs text-slate-500">Equipo: {{ user.profile.team }}</p>
       {% endif %}
+    </div>
+    <div class="px-2 pt-3">
+      <button onclick="openSearchPalette()"
+              class="w-full flex items-center gap-2 px-2 py-1.5 rounded bg-slate-800 text-slate-400 hover:text-white text-sm">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        Buscar…
+        <span class="ml-auto text-[10px] border border-slate-600 rounded px-1">Ctrl K</span>
+      </button>
     </div>
     <nav class="flex-1 px-2 py-4 space-y-1 text-sm">
       <p class="px-2 text-xs uppercase tracking-wide text-slate-500 mb-1">Espacio de trabajo</p>
@@ -98,6 +108,63 @@
 </div>
 
 {% if user.is_authenticated %}
+<!-- Paleta de búsqueda global (Ctrl+K) -->
+<div id="search-palette" class="hidden fixed inset-0 z-[60] bg-black/40 flex items-start justify-center pt-24 p-4"
+     onclick="if (event.target === this) closeSearchPalette()">
+  <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden">
+    <input id="search-input" type="text" placeholder="Buscar tareas, personas, reuniones…"
+           class="w-full px-4 py-3 text-sm border-b border-slate-200 focus:outline-none"
+           oninput="runSearch(this.value)">
+    <div id="search-results" class="max-h-96 overflow-y-auto text-sm"></div>
+  </div>
+</div>
+<script>
+  const SEARCH_URL = "{% url 'dashboard:search' %}";
+  let searchTimer = null;
+  function openSearchPalette() {
+    document.getElementById("search-palette").classList.remove("hidden");
+    const input = document.getElementById("search-input");
+    input.value = ""; document.getElementById("search-results").innerHTML = "";
+    setTimeout(() => input.focus(), 30);
+  }
+  function closeSearchPalette() {
+    document.getElementById("search-palette").classList.add("hidden");
+  }
+  function runSearch(q) {
+    clearTimeout(searchTimer);
+    const box = document.getElementById("search-results");
+    if (q.trim().length < 2) { box.innerHTML = ""; return; }
+    searchTimer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${SEARCH_URL}?q=${encodeURIComponent(q)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        box.innerHTML = renderGroup("📋 Tareas", data.tasks) + renderGroup("👤 Personas", data.people)
+                       + renderGroup("🤝 Reuniones", data.meetings);
+        if (!data.tasks.length && !data.people.length && !data.meetings.length) {
+          box.innerHTML = '<p class="p-4 text-slate-400">Sin resultados.</p>';
+        }
+      } catch (e) { /* sin red: se reintenta en la siguiente tecla */ }
+    }, 200);
+  }
+  function renderGroup(label, items) {
+    if (!items.length) return "";
+    return `<p class="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase text-slate-400">${label}</p>` +
+      items.map(i => `<a href="${i.url}" class="block px-4 py-2 hover:bg-slate-50">
+        <span class="text-slate-700">${i.title}</span>
+        ${i.sub ? `<span class="text-xs text-slate-400 ml-1">${i.sub}</span>` : ""}</a>`).join("");
+  }
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      const palette = document.getElementById("search-palette");
+      palette.classList.contains("hidden") ? openSearchPalette() : closeSearchPalette();
+    } else if (e.key === "Escape") {
+      closeSearchPalette();
+    }
+  });
+</script>
+
 <!-- Pop-ups de notificaciones -->
 <div id="notif-popup" class="hidden fixed bottom-5 right-5 z-50 w-80 bg-white rounded-lg shadow-2xl border-l-4 border-indigo-500">
   <div class="p-4">
@@ -113,7 +180,8 @@
 <script>
   const POLL_URL = "{% url 'notifications:poll' %}";
   const KIND_ICONS = {asignada: "📌", propuesta: "📬", prop_ok: "✅", prop_no: "❌",
-                      vence: "⏳", vencida: "🚨", evento: "📅"};
+                      vence: "⏳", vencida: "🚨", evento: "📅", reunion: "🤝", mencion: "💬",
+                      escalada: "⬆️", racha: "🔥"};
   function updateBadge(id, count) {
     const el = document.getElementById(id);
     if (!el) return;

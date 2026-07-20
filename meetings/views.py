@@ -1,7 +1,9 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.shortcuts import redirect, render
+from django.http import FileResponse, HttpResponseForbidden
+from django.shortcuts import get_object_or_404, redirect, render
 
 from agenda.models import CalendarEvent
 from integrations import services as integ_services
@@ -9,6 +11,7 @@ from integrations.models import GoogleAccount, NotionIntegration
 from notifications.models import Notification, push
 from . import emails as meeting_emails
 from .forms import MeetingForm
+from .models import MeetingAttachment
 
 
 def _google_account_for(meeting, internal_attendees):
@@ -33,6 +36,9 @@ def create(request):
             form.save_m2m()
             internal_attendees = list(meeting.attendees.all())
             _create_meeting(request, meeting, internal_attendees)
+            for f in request.FILES.getlist("attachments"):
+                if f.size <= settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024:
+                    MeetingAttachment.objects.create(meeting=meeting, file=f, uploaded_by=request.user)
             messages.success(request, "Reunión agendada.")
             return redirect("agenda:agenda")
     else:
@@ -43,9 +49,46 @@ def create(request):
     return render(request, "meetings/create.html", {"form": form, "preselect": preselect})
 
 
+@login_required
+def attachment_download(request, pk):
+    attachment = get_object_or_404(MeetingAttachment.objects.select_related("meeting"), pk=pk)
+    meeting = attachment.meeting
+    if request.user != meeting.organizer and request.user not in meeting.attendees.all():
+        return HttpResponseForbidden()
+    return FileResponse(attachment.file.open("rb"), as_attachment=True,
+                        filename=attachment.filename())
+
+
 def _create_meeting(request, meeting, internal_attendees):
     all_owners = [meeting.organizer] + internal_attendees
     external_emails = meeting.external_email_list()
+    internal_emails = [a.email for a in internal_attendees if a.email]
+
+    # --- Google Calendar: un solo evento con todos los invitados; Google se
+    # encarga de mandar la invitación a cada correo (interno o externo).
+    # Se hace primero para poder capturar el enlace de Meet, si se pidió. ---
+    google_account = _google_account_for(meeting, internal_attendees)
+    if google_account and integ_services.google_enabled():
+        try:
+            result = integ_services.create_google_event(
+                google_account, title=meeting.title, start_at=meeting.start_at,
+                end_at=meeting.end_at, location=meeting.location,
+                description=meeting.description,
+                attendee_emails=internal_emails + external_emails,
+                video_call=meeting.video_call)
+            meeting.google_synced = True
+            meet_link = result.get("hangoutLink", "")
+            if meet_link and not meeting.location:
+                meeting.location = meet_link[:300]
+        except Exception as exc:
+            meeting.google_error = str(exc)[:300]
+    else:
+        # --- Sin Google conectado: invitación .ics por correo (funciona con
+        # Outlook/Teams y cualquier cliente de correo) ---
+        to_emails = internal_emails + external_emails
+        meeting_emails.send_ics_invite(meeting, to_emails)
+        meeting.ics_emails_sent = ", ".join(to_emails)[:500]
+
     all_names = [o.get_full_name() or o.username for o in all_owners] + external_emails
     for owner in all_owners:
         others = [n for n in all_names
@@ -55,28 +98,6 @@ def _create_meeting(request, meeting, internal_attendees):
             location=meeting.location, description=meeting.description,
             attendees_text=", ".join(others)[:500],
             source=CalendarEvent.Source.MANUAL, meeting=meeting)
-
-    internal_emails = [a.email for a in internal_attendees if a.email]
-
-    # --- Google Calendar: un solo evento con todos los invitados; Google se
-    # encarga de mandar la invitación a cada correo (interno o externo) ---
-    google_account = _google_account_for(meeting, internal_attendees)
-    if google_account and integ_services.google_enabled():
-        try:
-            integ_services.create_google_event(
-                google_account, title=meeting.title, start_at=meeting.start_at,
-                end_at=meeting.end_at, location=meeting.location,
-                description=meeting.description,
-                attendee_emails=internal_emails + external_emails)
-            meeting.google_synced = True
-        except Exception as exc:
-            meeting.google_error = str(exc)[:300]
-    else:
-        # --- Sin Google conectado: invitación .ics por correo (funciona con
-        # Outlook/Teams y cualquier cliente de correo) ---
-        to_emails = internal_emails + external_emails
-        meeting_emails.send_ics_invite(meeting, to_emails)
-        meeting.ics_emails_sent = ", ".join(to_emails)[:500]
 
     # --- Notion: una página por cada persona (organizador o asistente) que
     # tenga su base de datos conectada ---

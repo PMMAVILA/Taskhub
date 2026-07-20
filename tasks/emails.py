@@ -23,6 +23,17 @@ def notify_assignment(task):
     )
 
 
+def notify_mention(task, comment, mentioned_user):
+    """Aviso al usuario mencionado con @ en un comentario."""
+    if not mentioned_user.email:
+        return
+    author = comment.author.get_full_name() or comment.author.get_username()
+    send_mail(
+        subject=f"[MDY TaskHub] {author} te mencionó en: {task.title}",
+        message=f'{author} escribió en "{task.title}":\n\n{comment.text}',
+        from_email=None, recipient_list=[mentioned_user.email], fail_silently=True)
+
+
 def notify_overdue(task):
     """Aviso al responsable cuando su tarea pasó la fecha límite."""
     if not task.owner.email:

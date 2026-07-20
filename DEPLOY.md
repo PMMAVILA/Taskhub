@@ -93,6 +93,30 @@ activo. Los eventos se resincronizan cada hora vía `/integraciones/tick/`.
   nombres, la sincronización de esa reunión puntual no se hace pero el resto del
   flujo (Google/ICS) no se ve afectado.
 
+## Notificaciones push del navegador (llegan aunque la pestaña esté cerrada)
+
+Configuración única:
+
+1. En el servidor (o local): `python manage.py generate_vapid_keys` — imprime
+   `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`.
+2. Copiar ambas a Render → Environment, más `VAPID_CONTACT_EMAIL` (tu correo).
+3. Cada usuario entra a **Notificaciones** y pulsa **"Activar notificaciones push"**
+   (el navegador pedirá permiso una vez). Funciona en Chrome, Edge y Firefox de
+   escritorio y Android; iOS requiere agregar la web a pantalla de inicio primero
+   (limitación de Apple, no de la app).
+
+Sin estas variables, la app sigue funcionando igual — solo no ofrece la opción de
+activar push (sigue usando el aviso emergente cada minuto mientras la pestaña esté abierta).
+
+## Webhook a Slack / Teams
+
+Cada usuario puede conectar el suyo en Integraciones para recibir en un canal las
+alertas críticas (tarea vencida, tarea escalada, propuesta rechazada) dirigidas a él:
+- **Slack**: `api.slack.com/apps` → tu app → **Incoming Webhooks** → activar → **Add
+  New Webhook to Workspace** → copiar la URL.
+- **Teams** (conector clásico, aún soportado): en el canal → **⋯ → Conectores →
+  Webhook entrante** → configurar → copiar la URL.
+
 ## Opción B: Servidor Windows interno
 
 ```

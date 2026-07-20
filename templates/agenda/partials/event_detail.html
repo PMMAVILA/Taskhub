@@ -48,6 +48,16 @@
       <dd class="text-slate-700">{{ event.meeting.external_emails }}</dd>
     </div>
     {% endif %}
+    {% if event.meeting.attachments.all %}
+    <div>
+      <dt class="text-xs font-medium uppercase text-slate-400">📎 Adjuntos</dt>
+      <dd class="text-slate-700 space-y-1">
+        {% for a in event.meeting.attachments.all %}
+        <a href="{% url 'meetings:attachment_download' a.pk %}" class="block text-indigo-600 hover:underline">{{ a.filename }}</a>
+        {% endfor %}
+      </dd>
+    </div>
+    {% endif %}
     {% elif event.attendees_text %}
     <div>
       <dt class="text-xs font-medium uppercase text-slate-400">👥 Invitados / personas programadas</dt>

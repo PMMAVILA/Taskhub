@@ -12,6 +12,7 @@ class Meeting(models.Model):
     title = models.CharField("título", max_length=200)
     description = models.TextField("descripción", blank=True, default="")
     location = models.CharField("ubicación / sala / enlace", max_length=300, blank=True, default="")
+    video_call = models.BooleanField("generar videollamada de Google Meet", default=False)
     start_at = models.DateTimeField("inicio")
     end_at = models.DateTimeField("fin")
     attendees = models.ManyToManyField(User, related_name="meetings", blank=True,
@@ -35,3 +36,16 @@ class Meeting(models.Model):
 
     def external_email_list(self):
         return [e.strip() for e in self.external_emails.split(",") if e.strip()]
+
+
+class MeetingAttachment(models.Model):
+    meeting = models.ForeignKey(Meeting, on_delete=models.CASCADE, related_name="attachments")
+    file = models.FileField("archivo", upload_to="meeting_attachments/%Y/%m/")
+    uploaded_by = models.ForeignKey(User, on_delete=models.CASCADE)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-uploaded_at"]
+
+    def filename(self):
+        return self.file.name.rsplit("/", 1)[-1]

@@ -2,7 +2,62 @@
 {% block title %}Notificaciones — MDY TaskHub{% endblock %}
 {% block content %}
 <h2 class="text-2xl font-bold text-slate-800 mb-2">Notificaciones</h2>
-<p class="text-sm text-slate-500 mb-6">Historial de avisos con fecha y hora.</p>
+<p class="text-sm text-slate-500 mb-4">Historial de avisos con fecha y hora.</p>
+
+{% if web_push_enabled %}
+<div class="max-w-2xl mb-6">
+  <button id="push-toggle-btn" onclick="togglePush()"
+          class="text-sm px-4 py-2 rounded-lg font-medium
+          {% if is_subscribed %}bg-emerald-50 text-emerald-700{% else %}bg-indigo-600 text-white hover:bg-indigo-700{% endif %}">
+    {% if is_subscribed %}🔔 Notificaciones push activadas en este navegador{% else %}🔕 Activar notificaciones push en este navegador{% endif %}
+  </button>
+  <p id="push-status" class="text-xs text-slate-400 mt-1"></p>
+</div>
+<script>
+  const VAPID_PUBLIC_KEY = "{{ vapid_public_key }}";
+  const SUBSCRIBE_URL = "{% url 'notifications:push_subscribe' %}";
+  const UNSUBSCRIBE_URL = "{% url 'notifications:push_unsubscribe' %}";
+  let currentlySubscribed = {{ is_subscribed|yesno:"true,false" }};
+
+  function urlBase64ToUint8Array(base64) {
+    const padding = "=".repeat((4 - base64.length % 4) % 4);
+    const base64safe = (base64 + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const raw = atob(base64safe);
+    return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+  }
+  function getCookie(name) {
+    const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+    return match ? decodeURIComponent(match[1]) : "";
+  }
+  function setStatus(msg) { document.getElementById("push-status").textContent = msg; }
+
+  async function togglePush() {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      setStatus("Este navegador no soporta notificaciones push."); return;
+    }
+    const reg = await navigator.serviceWorker.register("/sw.js");
+    if (currentlySubscribed) {
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        await fetch(UNSUBSCRIBE_URL, {method: "POST", headers: {"X-CSRFToken": getCookie("csrftoken")},
+          body: JSON.stringify({endpoint: sub.endpoint})});
+        await sub.unsubscribe();
+      }
+      currentlySubscribed = false;
+      location.reload();
+      return;
+    }
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") { setStatus("Permiso denegado por el navegador."); return; }
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)});
+    await fetch(SUBSCRIBE_URL, {method: "POST", headers: {"X-CSRFToken": getCookie("csrftoken"),
+      "Content-Type": "application/json"}, body: JSON.stringify(sub.toJSON())});
+    currentlySubscribed = true;
+    location.reload();
+  }
+</script>
+{% endif %}
 
 <div class="bg-white rounded-xl shadow divide-y divide-slate-100 max-w-2xl">
   {% for n in items %}
@@ -11,7 +66,9 @@
       {% if n.kind == 'asignada' %}📌{% elif n.kind == 'propuesta' %}📬
       {% elif n.kind == 'prop_ok' %}✅{% elif n.kind == 'prop_no' %}❌
       {% elif n.kind == 'vence' %}⏳{% elif n.kind == 'vencida' %}🚨
-      {% elif n.kind == 'evento' %}📅{% else %}🔔{% endif %}</span>
+      {% elif n.kind == 'evento' %}📅{% elif n.kind == 'reunion' %}🤝
+      {% elif n.kind == 'mencion' %}💬{% elif n.kind == 'escalada' %}⬆️
+      {% elif n.kind == 'racha' %}🔥{% else %}🔔{% endif %}</span>
     <div class="min-w-0 flex-1">
       {% if n.url %}<a href="{{ n.url }}" class="text-sm text-slate-700 hover:text-indigo-600">{{ n.text }}</a>
       {% else %}<p class="text-sm text-slate-700">{{ n.text }}</p>{% endif %}

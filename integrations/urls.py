@@ -17,4 +17,6 @@ urlpatterns = [
     path("notion/guardar/", views.save_notion, name="save_notion"),
     path("notion/sync/", views.sync_notion, name="sync_notion"),
     path("notion/eliminar/", views.delete_notion, name="delete_notion"),
+    path("webhook/guardar/", views.save_webhook, name="save_webhook"),
+    path("webhook/eliminar/", views.delete_webhook, name="delete_webhook"),
 ]

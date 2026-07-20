@@ -1,6 +1,8 @@
-<div class="bg-white rounded-lg shadow-sm border border-slate-200 p-3 {% if task.is_overdue %}border-l-4 border-l-red-500{% elif task.priority == 'alta' %}border-l-4 border-l-orange-400{% endif %}">
+<div data-task-id="{{ task.pk }}"
+     class="bg-white rounded-lg shadow-sm border border-slate-200 p-3 {% if editable %}cursor-grab active:cursor-grabbing{% endif %} {% if task.is_overdue %}border-l-4 border-l-red-500{% elif task.priority == 'alta' %}border-l-4 border-l-orange-400{% endif %}">
   <div class="flex justify-between items-start gap-2">
-    <p class="font-medium text-sm text-slate-800">{{ task.title }}</p>
+    <a href="{% url 'tasks:detail' task.pk %}" class="font-medium text-sm text-slate-800 hover:text-indigo-600 hover:underline">
+      {% if task.recurrence %}🔁 {% endif %}{{ task.title }}</a>
     <span class="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded
       {% if task.priority == 'alta' %}bg-red-100 text-red-700
       {% elif task.priority == 'media' %}bg-amber-100 text-amber-700
@@ -20,6 +22,9 @@
   <p class="text-xs mt-2 {% if task.is_overdue %}text-red-600 font-semibold{% else %}text-slate-400{% endif %}">
     📅 {{ task.due_date|date:"d/m H:i" }}{% if task.is_overdue %} · VENCIDA{% endif %}</p>
   {% endif %}
+  {% with n=task.comments.count %}{% if n %}
+  <a href="{% url 'tasks:detail' task.pk %}" class="text-xs text-slate-400 hover:text-indigo-600 mt-1 inline-block">💬 {{ n }}</a>
+  {% endif %}{% endwith %}
   {% if editable %}
   <div class="flex gap-1 mt-2 text-xs">
     {% if task.status == 'pendiente' %}

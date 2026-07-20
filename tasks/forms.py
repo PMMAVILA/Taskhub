@@ -6,12 +6,13 @@ from .models import Task
 class TaskForm(forms.ModelForm):
     class Meta:
         model = Task
-        fields = ["title", "description", "priority", "status", "due_date"]
+        fields = ["title", "description", "priority", "status", "due_date", "recurrence"]
         widgets = {
             "due_date": forms.DateTimeInput(attrs={"type": "datetime-local"},
                                             format="%Y-%m-%dT%H:%M"),
             "description": forms.Textarea(attrs={"rows": 3}),
         }
+        labels = {"recurrence": "Repetir"}
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)

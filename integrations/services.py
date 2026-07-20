@@ -225,21 +225,29 @@ def google_fetch_email(access_token):
 
 
 def create_google_event(account, *, title, start_at, end_at, location, description,
-                        attendee_emails):
+                        attendee_emails, video_call=False):
     """Crea una reunión en el calendario principal del organizador, invitando
     a todos los correos (internos y externos): Google se encarga de
-    notificarlos por email aunque no usen Google."""
+    notificarlos por email aunque no usen Google. Con video_call=True pide
+    un enlace de Google Meet automático (queda en el campo hangoutLink)."""
     token = _google_access_token(account)
-    body = json.dumps({
+    payload = {
         "summary": title,
         "location": location,
         "description": description,
         "start": {"dateTime": start_at.isoformat()},
         "end": {"dateTime": end_at.isoformat()},
         "attendees": [{"email": e} for e in attendee_emails],
-    }).encode()
+    }
+    params = {"sendUpdates": "all"}
+    if video_call:
+        payload["conferenceData"] = {
+            "createRequest": {"requestId": f"mdy-{start_at.timestamp():.0f}",
+                              "conferenceSolutionKey": {"type": "hangoutsMeet"}}}
+        params["conferenceDataVersion"] = "1"
+    body = json.dumps(payload).encode()
     req = urllib.request.Request(
-        f"{GOOGLE_EVENTS_URL}?sendUpdates=all", data=body, method="POST",
+        f"{GOOGLE_EVENTS_URL}?{urllib.parse.urlencode(params)}", data=body, method="POST",
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT) as resp:
         return json.load(resp)
@@ -307,6 +315,25 @@ def sync_google_account(account):
     account.last_error = ""
     account.save(update_fields=["last_synced", "last_error"])
     return created
+
+
+# ---------- Webhook Slack / Teams ----------
+
+def send_webhook(webhook_config, text):
+    """Manda un mensaje simple al webhook entrante. Slack y los conectores
+    clásicos de Teams aceptan el mismo cuerpo básico {"text": ...}."""
+    body = json.dumps({"text": text}).encode()
+    req = urllib.request.Request(webhook_config.url, data=body, method="POST",
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT):
+            pass
+        if webhook_config.last_error:
+            webhook_config.last_error = ""
+            webhook_config.save(update_fields=["last_error"])
+    except Exception as exc:
+        webhook_config.last_error = str(exc)[:300]
+        webhook_config.save(update_fields=["last_error"])
 
 
 # ---------- Notion ----------

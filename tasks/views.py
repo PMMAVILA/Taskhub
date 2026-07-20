@@ -1,12 +1,20 @@
+import re
+
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponseForbidden
+from django.contrib.auth.models import User
+from django.contrib import messages
+from django.http import FileResponse, HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from notifications.models import Notification, push
 from . import emails
 from .forms import TaskForm
-from .models import Task, TaskGroup
+from .models import Task, TaskAttachment, TaskComment, TaskGroup
+
+MENTION_RE = re.compile(r"@(\w+)")
 
 
 def _create_joint_copies(request, primary_task, extra_owners):
@@ -101,6 +109,12 @@ def edit(request, pk):
                 push(updated.owner, Notification.Kind.ASIGNADA,
                      f"{request.user.get_full_name() or request.user.username} "
                      f"te asignó: {updated.title}", ref_id=updated.pk, url="/tareas/")
+            if request.POST.get("source") == "detail":
+                # Volver a la página de detalle en vez de intentar refrescar
+                # #board-columns, que no existe fuera del tablero.
+                resp = HttpResponse(status=204)
+                resp["HX-Redirect"] = reverse("tasks:detail", args=[updated.pk])
+                return resp
             if request.htmx:
                 return render(request, "tasks/partials/board_columns.html",
                               _board_context(request.user))
@@ -108,7 +122,8 @@ def edit(request, pk):
     else:
         form = TaskForm(instance=task, user=request.user)
     return render(request, "tasks/partials/task_form.html",
-                  {"form": form, "action": "edit", "task": task})
+                  {"form": form, "action": "edit", "task": task,
+                   "source": request.GET.get("source", "board")})
 
 
 @login_required
@@ -136,6 +151,67 @@ def delete(request, pk):
     if request.method == "POST":
         task.delete()
     return render(request, "tasks/partials/board_columns.html", _board_context(request.user))
+
+
+def _can_view_task(user, task):
+    return (user.pk in (task.owner_id, task.assigned_by_id)
+            or task.owner in user.profile.visible_users())
+
+
+@login_required
+def detail(request, pk):
+    """Página de la tarea: datos completos e hilo de comentarios con @menciones."""
+    task = get_object_or_404(Task.objects.select_related("owner", "assigned_by"), pk=pk)
+    if not _can_view_task(request.user, task):
+        return HttpResponseForbidden()
+    if request.method == "POST":
+        text = request.POST.get("text", "").strip()
+        if text:
+            comment = TaskComment.objects.create(task=task, author=request.user, text=text[:2000])
+            _notify_mentions(request, task, comment)
+        return redirect("tasks:detail", pk=pk)
+    comments = task.comments.select_related("author")
+    return render(request, "tasks/detail.html", {
+        "task": task, "comments": comments,
+        "attachments": task.attachments.select_related("uploaded_by"),
+        "can_edit": task.can_edit(request.user),
+        "max_upload_mb": settings.MAX_UPLOAD_SIZE_MB,
+    })
+
+
+@login_required
+def attachment_upload(request, pk):
+    task = get_object_or_404(Task, pk=pk)
+    if not _can_view_task(request.user, task):
+        return HttpResponseForbidden()
+    if request.method == "POST" and request.FILES.get("file"):
+        f = request.FILES["file"]
+        if f.size > settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024:
+            messages.error(request, f"El archivo supera el límite de {settings.MAX_UPLOAD_SIZE_MB} MB.")
+        else:
+            TaskAttachment.objects.create(task=task, file=f, uploaded_by=request.user)
+    return redirect("tasks:detail", pk=pk)
+
+
+@login_required
+def attachment_download(request, pk):
+    attachment = get_object_or_404(TaskAttachment.objects.select_related("task"), pk=pk)
+    if not _can_view_task(request.user, attachment.task):
+        return HttpResponseForbidden()
+    return FileResponse(attachment.file.open("rb"), as_attachment=True,
+                        filename=attachment.filename())
+
+
+def _notify_mentions(request, task, comment):
+    usernames = set(MENTION_RE.findall(comment.text))
+    if not usernames:
+        return
+    me = request.user.get_full_name() or request.user.username
+    for user in User.objects.filter(username__in=usernames, is_active=True).exclude(pk=request.user.pk):
+        push(user, Notification.Kind.MENCION,
+             f"{me} te mencionó en «{task.title}»: {comment.text[:80]}",
+             url=f"/tareas/{task.pk}/")
+        emails.notify_mention(task, comment, user)
 
 
 @login_required
