@@ -18,6 +18,7 @@ class CalendarEvent(models.Model):
     end_at = models.DateTimeField("fin", null=True, blank=True)
     location = models.CharField("ubicación / sala", max_length=300, blank=True, default="")
     description = models.TextField("descripción", blank=True, default="")
+    attendees_text = models.CharField("invitados", max_length=500, blank=True, default="")
     related_task = models.ForeignKey(Task, on_delete=models.SET_NULL, null=True, blank=True,
                                      related_name="events", verbose_name="tarea relacionada")
     source = models.CharField("origen", max_length=10, choices=Source.choices,

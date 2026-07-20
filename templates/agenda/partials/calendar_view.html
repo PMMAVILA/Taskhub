@@ -18,7 +18,8 @@
           {% for e in d.events|slice:":2" %}
           <p class="truncate bg-indigo-50 text-indigo-700 rounded px-1 mt-0.5 cursor-pointer hover:bg-indigo-100"
              hx-get="{% url 'agenda:event_detail' e.pk %}" hx-target="#event-modal-body"
-             onclick="document.getElementById('event-modal').classList.remove('hidden')">{{ e.start_at|date:"H:i" }} {{ e.title }}</p>
+             onclick="document.getElementById('event-modal').classList.remove('hidden')"
+             title="{% if e.attendees_text %}Con: {{ e.attendees_text }}{% endif %}">{{ e.start_at|date:"H:i" }} {{ e.title }}{% if e.attendees_text %} 👥{% endif %}</p>
           {% endfor %}
           {% for t in d.due_tasks|slice:":2" %}
           <p class="truncate bg-amber-50 text-amber-700 rounded px-1 mt-0.5">⏳ {{ t.title }}</p>
@@ -44,14 +45,19 @@
     <p class="text-xs text-slate-400">Libre.</p>
     {% endif %}
     {% for e in d.events %}
-    <div class="flex gap-2 items-center text-sm py-1 cursor-pointer group"
+    <div class="flex gap-2 items-start text-sm py-1 cursor-pointer group"
          hx-get="{% url 'agenda:event_detail' e.pk %}" hx-target="#event-modal-body"
          onclick="document.getElementById('event-modal').classList.remove('hidden')">
-      <span class="text-slate-400 w-24 shrink-0">{{ e.start_at|date:"H:i" }}{% if e.end_at %}–{{ e.end_at|date:"H:i" }}{% endif %}</span>
-      <span class="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded group-hover:bg-indigo-100">
-        {% if e.source == 'google' %}🟢{% elif e.source == 'teams' %}🟣{% elif e.source == 'notion' %}⬛{% elif e.meeting %}🤝{% else %}📆{% endif %}
-        {{ e.title }}{% if e.location %} · 📍{{ e.location|truncatechars:30 }}{% endif %}</span>
-      {% if e.source != 'manual' %}<span class="text-[10px] text-slate-400">{{ e.get_source_display }}</span>{% endif %}
+      <span class="text-slate-400 w-24 shrink-0 pt-0.5">{{ e.start_at|date:"H:i" }}{% if e.end_at %}–{{ e.end_at|date:"H:i" }}{% endif %}</span>
+      <div>
+        <span class="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded group-hover:bg-indigo-100">
+          {% if e.source == 'google' %}🟢{% elif e.source == 'teams' %}🟣{% elif e.source == 'notion' %}⬛{% elif e.meeting %}🤝{% else %}📆{% endif %}
+          {{ e.title }}{% if e.location %} · 📍{{ e.location|truncatechars:30 }}{% endif %}</span>
+        {% if e.source != 'manual' %}<span class="text-[10px] text-slate-400 ml-1">{{ e.get_source_display }}</span>{% endif %}
+        {% if e.attendees_text %}
+        <p class="text-[11px] text-slate-400 mt-0.5">👥 {{ e.attendees_text|truncatechars:80 }}</p>
+        {% endif %}
+      </div>
     </div>
     {% endfor %}
     {% for t in d.due_tasks %}

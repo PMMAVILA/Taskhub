@@ -48,6 +48,11 @@
       <dd class="text-slate-700">{{ event.meeting.external_emails }}</dd>
     </div>
     {% endif %}
+    {% elif event.attendees_text %}
+    <div>
+      <dt class="text-xs font-medium uppercase text-slate-400">👥 Invitados / personas programadas</dt>
+      <dd class="text-slate-700 break-words">{{ event.attendees_text }}</dd>
+    </div>
     {% endif %}
     <div>
       <dt class="text-xs font-medium uppercase text-slate-400">Origen</dt>

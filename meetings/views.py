@@ -45,14 +45,18 @@ def create(request):
 
 def _create_meeting(request, meeting, internal_attendees):
     all_owners = [meeting.organizer] + internal_attendees
+    external_emails = meeting.external_email_list()
+    all_names = [o.get_full_name() or o.username for o in all_owners] + external_emails
     for owner in all_owners:
+        others = [n for n in all_names
+                 if n != (owner.get_full_name() or owner.username)]
         CalendarEvent.objects.create(
             title=meeting.title, owner=owner, start_at=meeting.start_at, end_at=meeting.end_at,
             location=meeting.location, description=meeting.description,
+            attendees_text=", ".join(others)[:500],
             source=CalendarEvent.Source.MANUAL, meeting=meeting)
 
     internal_emails = [a.email for a in internal_attendees if a.email]
-    external_emails = meeting.external_email_list()
 
     # --- Google Calendar: un solo evento con todos los invitados; Google se
     # encarga de mandar la invitación a cada correo (interno o externo) ---

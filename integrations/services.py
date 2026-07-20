@@ -44,18 +44,33 @@ def _unescape_ics(value):
             .replace("\\n", " ").replace("\\N", " ").replace("\\\\", "\\"))
 
 
+def _attendee_label(value, params):
+    """De una línea ATTENDEE saca el nombre (CN=) o, si no hay, el correo."""
+    cn = re.search(r"CN=([^;:]+)", params, re.I)
+    if cn:
+        return cn.group(1).strip('"')
+    return value.strip().replace("mailto:", "").replace("MAILTO:", "")
+
+
 def parse_ics(text):
-    """Extrae eventos (uid, title, start, end, location, description) de un
-    ICS. Ignora recurrencias."""
+    """Extrae eventos (uid, title, start, end, location, description,
+    attendees) de un ICS. Ignora recurrencias."""
     events = []
     for block in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", _unfold(text), re.S):
         props = {}
+        attendees = []
         for line in block.strip().splitlines():
             if ":" not in line:
                 continue
             key, value = line.split(":", 1)
             name, _, params = key.partition(";")
-            props[name.upper()] = (value.strip(), params)
+            name = name.upper()
+            if name == "ATTENDEE":
+                attendees.append(_attendee_label(value, params))
+                continue
+            if name == "ORGANIZER":
+                continue  # el organizador no cuenta como "invitado"
+            props[name] = (value.strip(), params)
         if "DTSTART" not in props:
             continue
         start = _parse_dt(*props["DTSTART"])
@@ -67,7 +82,8 @@ def parse_ics(text):
         description = _unescape_ics(props.get("DESCRIPTION", ("", ""))[0])
         uid = props.get("UID", ("", ""))[0]
         events.append({"uid": uid, "title": title[:200], "start": start, "end": end,
-                       "location": location[:300], "description": description})
+                       "location": location[:300], "description": description,
+                       "attendees": ", ".join(attendees[:10])[:500]})
     return events
 
 
@@ -121,6 +137,7 @@ def sync_feed(feed):
         CalendarEvent.objects.create(
             title=ev["title"], owner=feed.owner, start_at=ev["start"], end_at=ev["end"],
             location=ev.get("location", ""), description=ev.get("description", ""),
+            attendees_text=ev.get("attendees", ""),
             source=source, feed=feed, external_uid=ev["uid"][:255],
         )
         created += 1
@@ -274,10 +291,15 @@ def sync_google_account(account):
         meet_link = item.get("hangoutLink", "")
         if not location and meet_link:
             location = meet_link
+        attendees = ", ".join(
+            (a.get("displayName") or a.get("email", ""))
+            for a in item.get("attendees", []) if not a.get("self") and not a.get("resource")
+        )[:500]
         CalendarEvent.objects.create(
             title=(item.get("summary") or "(sin título)")[:200],
             owner=account.owner, start_at=start, end_at=end,
             location=location[:300], description=item.get("description", ""),
+            attendees_text=attendees,
             source=CalendarEvent.Source.GOOGLE, external_uid=item.get("id", "")[:255],
         )
         created += 1
