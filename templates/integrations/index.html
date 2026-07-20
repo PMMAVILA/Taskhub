@@ -13,9 +13,55 @@
 {% endif %}
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-5xl">
+  <!-- Google Calendar por API (recomendado) -->
+  <div class="bg-white rounded-xl shadow p-5 border-t-4 border-t-emerald-500">
+    <h3 class="font-semibold text-slate-700 mb-1">🟢 Google Calendar
+      <span class="text-xs font-normal bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">API oficial · Recomendado</span></h3>
+    <p class="text-xs text-slate-500 mb-4">
+      Conexión directa con tu cuenta de Google (personal o de empresa). Funciona aunque tu
+      organización tenga bloqueada la "dirección secreta iCal" — solo autorizas el acceso de
+      lectura a tu calendario y listo.
+    </p>
+    {% if google_account %}
+    <div class="border border-emerald-200 bg-emerald-50/50 rounded-lg p-3 mb-2">
+      <p class="text-sm font-medium text-slate-700">✓ Cuenta conectada</p>
+      <p class="text-xs {% if google_account.last_error %}text-red-600{% else %}text-slate-400{% endif %}">
+        {% if google_account.last_error %}⚠ {{ google_account.last_error|truncatechars:80 }}
+        {% elif google_account.last_synced %}Sincronizado {{ google_account.last_synced|date:"d/m H:i" }}
+        {% else %}Sin sincronizar{% endif %}</p>
+      <div class="flex gap-1 mt-2">
+        <form method="post" action="{% url 'integrations:google_sync' %}">{% csrf_token %}
+          <button class="text-xs px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100">🔄 Sync</button>
+        </form>
+        <form method="post" action="{% url 'integrations:google_disconnect' %}"
+              onsubmit="return confirm('¿Desconectar Google Calendar?')">{% csrf_token %}
+          <button class="text-xs px-2 py-1 rounded bg-red-50 text-red-600 hover:bg-red-100">✕ Desconectar</button>
+        </form>
+      </div>
+    </div>
+    {% elif google_enabled %}
+    <a href="{% url 'integrations:google_connect' %}"
+       class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+      Conectar con Google</a>
+    {% else %}
+    <div class="p-3 bg-slate-50 rounded-lg text-xs text-slate-600">
+      <p class="font-medium text-slate-700 mb-1">⚙ Requiere configuración única del administrador de la app:</p>
+      <ol class="list-decimal ml-4 space-y-1">
+        <li>En <a class="text-indigo-600 underline" href="https://console.cloud.google.com" target="_blank">console.cloud.google.com</a>: crea un proyecto → habilita la <b>Google Calendar API</b>.</li>
+        <li><b>Pantalla de consentimiento OAuth</b>: tipo <b>Interno</b> (si es Workspace; no requiere verificación de Google).</li>
+        <li><b>Credenciales → Crear → ID de cliente OAuth → Aplicación web</b>, con URI de redirección autorizado:<br>
+          <code class="bg-white px-1 rounded break-all">{{ google_redirect_uri }}</code></li>
+        <li>Copia el <b>Client ID</b> y <b>Client Secret</b> a las variables de entorno
+          <code>GOOGLE_OAUTH_CLIENT_ID</code> y <code>GOOGLE_OAUTH_CLIENT_SECRET</code> del servidor (Render → Environment) y reinicia.</li>
+      </ol>
+      <p class="mt-2">Al terminar, aquí aparecerá el botón "Conectar con Google" para cada usuario.</p>
+    </div>
+    {% endif %}
+  </div>
+
   <!-- Calendarios ICS -->
   <div class="bg-white rounded-xl shadow p-5">
-    <h3 class="font-semibold text-slate-700 mb-1">📅 Google Calendar / Outlook-Teams</h3>
+    <h3 class="font-semibold text-slate-700 mb-1">📅 Calendarios por enlace ICS</h3>
     <p class="text-xs text-slate-500 mb-2">Pega la URL ICS de tu calendario (también sirve un enlace <code>webcal://</code>).</p>
     <details class="mb-2 text-xs text-slate-600">
       <summary class="cursor-pointer font-medium text-slate-700">📖 Cómo obtenerla en Google Calendar</summary>

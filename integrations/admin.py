@@ -1,6 +1,11 @@
 from django.contrib import admin
 
-from .models import CalendarFeed, NotionIntegration
+from .models import CalendarFeed, GoogleAccount, NotionIntegration
+
+
+@admin.register(GoogleAccount)
+class GoogleAccountAdmin(admin.ModelAdmin):
+    list_display = ("owner", "account_email", "last_synced", "last_error")
 
 
 @admin.register(CalendarFeed)

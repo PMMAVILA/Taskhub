@@ -2,9 +2,11 @@
 import json
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone as dt_timezone
 
+from django.conf import settings
 from django.utils import timezone
 
 from agenda.models import CalendarEvent
@@ -116,6 +118,127 @@ def sync_feed(feed):
     feed.last_synced = now
     feed.last_error = ""
     feed.save(update_fields=["last_synced", "last_error"])
+    return created
+
+
+# ---------- Google Calendar (API OAuth) ----------
+
+GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+GOOGLE_EVENTS_URL = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
+GOOGLE_SCOPE = "https://www.googleapis.com/auth/calendar.readonly"
+
+
+def google_enabled():
+    return bool(settings.GOOGLE_OAUTH_CLIENT_ID and settings.GOOGLE_OAUTH_CLIENT_SECRET)
+
+
+def google_auth_url(redirect_uri, state):
+    params = urllib.parse.urlencode({
+        "client_id": settings.GOOGLE_OAUTH_CLIENT_ID,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": GOOGLE_SCOPE,
+        "access_type": "offline",   # para recibir refresh_token
+        "prompt": "consent",
+        "state": state,
+    })
+    return f"{GOOGLE_AUTH_URL}?{params}"
+
+
+def _google_token_request(data):
+    body = urllib.parse.urlencode(data).encode()
+    req = urllib.request.Request(GOOGLE_TOKEN_URL, data=body,
+                                 headers={"Content-Type": "application/x-www-form-urlencoded"})
+    with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT) as resp:
+        return json.load(resp)
+
+
+def google_exchange_code(code, redirect_uri):
+    """Cambia el código del callback por tokens (refresh + access)."""
+    return _google_token_request({
+        "code": code,
+        "client_id": settings.GOOGLE_OAUTH_CLIENT_ID,
+        "client_secret": settings.GOOGLE_OAUTH_CLIENT_SECRET,
+        "redirect_uri": redirect_uri,
+        "grant_type": "authorization_code",
+    })
+
+
+def _google_access_token(account):
+    """Devuelve un access token vigente, renovándolo con el refresh token."""
+    if account.access_token and account.token_expiry and account.token_expiry > timezone.now():
+        return account.access_token
+    data = _google_token_request({
+        "refresh_token": account.refresh_token,
+        "client_id": settings.GOOGLE_OAUTH_CLIENT_ID,
+        "client_secret": settings.GOOGLE_OAUTH_CLIENT_SECRET,
+        "grant_type": "refresh_token",
+    })
+    account.access_token = data["access_token"]
+    account.token_expiry = timezone.now() + timedelta(seconds=data.get("expires_in", 3600) - 60)
+    account.save(update_fields=["access_token", "token_expiry"])
+    return account.access_token
+
+
+def _parse_google_dt(value):
+    if "T" in value:
+        return datetime.fromisoformat(value)
+    dt = datetime.fromisoformat(value)  # evento de día completo (solo fecha)
+    return timezone.make_aware(dt)
+
+
+def sync_google_account(account):
+    """Importa los eventos del calendario principal vía API v3."""
+    now = timezone.now()
+    try:
+        token = _google_access_token(account)
+        params = urllib.parse.urlencode({
+            "timeMin": (now - timedelta(days=1)).isoformat(),
+            "timeMax": (now + timedelta(days=SYNC_WINDOW_DAYS)).isoformat(),
+            "singleEvents": "true",
+            "orderBy": "startTime",
+            "maxResults": "250",
+        })
+        req = urllib.request.Request(f"{GOOGLE_EVENTS_URL}?{params}",
+                                     headers={"Authorization": f"Bearer {token}"})
+        with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT) as resp:
+            data = json.load(resp)
+    except Exception as exc:
+        if isinstance(exc, urllib.error.HTTPError) and exc.code in (401, 403):
+            account.last_error = ("Google revocó el acceso: desconecta y vuelve a conectar "
+                                  "tu cuenta.")
+        else:
+            account.last_error = str(exc)[:300]
+        account.last_synced = now
+        account.save(update_fields=["last_error", "last_synced"])
+        return 0
+
+    # Los eventos por API viven sin feed (los de ICS llevan feed asignado)
+    CalendarEvent.objects.filter(owner=account.owner, source=CalendarEvent.Source.GOOGLE,
+                                 feed__isnull=True).delete()
+    created = 0
+    for item in data.get("items", []):
+        if item.get("status") == "cancelled":
+            continue
+        start_raw = item.get("start", {}).get("dateTime") or item.get("start", {}).get("date")
+        if not start_raw:
+            continue
+        end_raw = item.get("end", {}).get("dateTime")
+        try:
+            start = _parse_google_dt(start_raw)
+            end = _parse_google_dt(end_raw) if end_raw else None
+        except ValueError:
+            continue
+        CalendarEvent.objects.create(
+            title=(item.get("summary") or "(sin título)")[:200],
+            owner=account.owner, start_at=start, end_at=end,
+            source=CalendarEvent.Source.GOOGLE, external_uid=item.get("id", "")[:255],
+        )
+        created += 1
+    account.last_synced = now
+    account.last_error = ""
+    account.save(update_fields=["last_synced", "last_error"])
     return created
 
 

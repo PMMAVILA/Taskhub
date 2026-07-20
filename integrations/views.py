@@ -7,11 +7,15 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from django.core import signing
+from django.shortcuts import redirect as _redirect
+from django.urls import reverse
+
 from tasks import emails
 from tasks.models import Task
 from . import services
 from .forms import FeedForm, NotionForm
-from .models import CalendarFeed, NotionIntegration
+from .models import CalendarFeed, GoogleAccount, NotionIntegration
 
 SYNC_EVERY = timedelta(hours=1)
 
@@ -30,6 +34,9 @@ def tick(request):
                        if services.sync_feed(f) or True)
     notions_synced = sum(1 for n in NotionIntegration.objects.filter(stale)
                          if services.sync_notion(n) or True)
+    google_synced = (sum(1 for g in GoogleAccount.objects.filter(stale)
+                         if services.sync_google_account(g) or True)
+                     if services.google_enabled() else 0)
 
     overdue = (Task.objects.filter(due_date__lt=timezone.now(), overdue_notified=False)
                .exclude(status__in=[Task.Status.COMPLETADA, Task.Status.PROPUESTA])
@@ -42,7 +49,8 @@ def tick(request):
         notified += 1
 
     return JsonResponse({"ok": True, "feeds_synced": feeds_synced,
-                         "notion_synced": notions_synced, "overdue_notified": notified})
+                         "notion_synced": notions_synced, "google_synced": google_synced,
+                         "overdue_notified": notified})
 
 
 @login_required
@@ -53,7 +61,83 @@ def index(request):
         "feed_form": FeedForm(),
         "notion": notion,
         "notion_form": NotionForm(instance=notion),
+        "google_enabled": services.google_enabled(),
+        "google_account": GoogleAccount.objects.filter(owner=request.user).first(),
+        "google_redirect_uri": request.build_absolute_uri(reverse("integrations:google_callback")),
     })
+
+
+def _google_redirect_uri(request):
+    return request.build_absolute_uri(reverse("integrations:google_callback"))
+
+
+@login_required
+def google_connect(request):
+    if not services.google_enabled():
+        messages.error(request, "Google OAuth no está configurado en el servidor "
+                                "(faltan GOOGLE_OAUTH_CLIENT_ID/SECRET).")
+        return redirect("integrations:index")
+    state = signing.dumps({"uid": request.user.pk})
+    return _redirect(services.google_auth_url(_google_redirect_uri(request), state))
+
+
+@login_required
+def google_callback(request):
+    error = request.GET.get("error")
+    if error:
+        messages.error(request, f"Google canceló la conexión: {error}")
+        return redirect("integrations:index")
+    try:
+        state = signing.loads(request.GET.get("state", ""), max_age=600)
+        assert state.get("uid") == request.user.pk
+    except Exception:
+        messages.error(request, "Sesión de conexión inválida o expirada; intenta de nuevo.")
+        return redirect("integrations:index")
+    try:
+        tokens = services.google_exchange_code(request.GET.get("code", ""),
+                                               _google_redirect_uri(request))
+    except Exception as exc:
+        messages.error(request, f"No se pudo completar la conexión con Google: {str(exc)[:120]}")
+        return redirect("integrations:index")
+
+    account, _ = GoogleAccount.objects.update_or_create(
+        owner=request.user,
+        defaults={
+            "refresh_token": tokens.get("refresh_token", ""),
+            "access_token": tokens.get("access_token", ""),
+            "token_expiry": timezone.now() + timedelta(
+                seconds=tokens.get("expires_in", 3600) - 60),
+        })
+    created = services.sync_google_account(account)
+    if account.last_error:
+        messages.warning(request, f"Cuenta conectada pero la sincronización falló: {account.last_error}")
+    else:
+        messages.success(request, f"Google Calendar conectado: {created} eventos importados.")
+    return redirect("integrations:index")
+
+
+@login_required
+def google_sync(request):
+    account = get_object_or_404(GoogleAccount, owner=request.user)
+    if request.method == "POST":
+        created = services.sync_google_account(account)
+        if account.last_error:
+            messages.warning(request, f"Error al sincronizar: {account.last_error}")
+        else:
+            messages.success(request, f"Google Calendar: {created} eventos importados.")
+    return redirect("integrations:index")
+
+
+@login_required
+def google_disconnect(request):
+    account = get_object_or_404(GoogleAccount, owner=request.user)
+    if request.method == "POST":
+        from agenda.models import CalendarEvent
+        CalendarEvent.objects.filter(owner=request.user, source=CalendarEvent.Source.GOOGLE,
+                                     feed__isnull=True).delete()
+        account.delete()
+        messages.success(request, "Google Calendar desconectado.")
+    return redirect("integrations:index")
 
 
 @login_required

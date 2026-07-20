@@ -53,6 +53,26 @@ crea una "contraseña de aplicación" en https://myaccount.google.com/apppasswor
 Cada usuario debe tener su **correo electrónico** definido en `/admin/` → Usuarios
 para poder recibir avisos.
 
+## Google Calendar por API OAuth (recomendado para cuentas de empresa)
+
+Configuración única (después cada usuario conecta su cuenta con un clic):
+
+1. https://console.cloud.google.com → crear proyecto (ej. "MDY TaskHub").
+2. **APIs y servicios → Biblioteca** → habilitar **Google Calendar API**.
+3. **Pantalla de consentimiento OAuth** → tipo **Interno** (Workspace; sin verificación).
+   Si es cuenta Gmail normal: tipo Externo + agregar los correos como test users.
+4. **Credenciales → Crear credenciales → ID de cliente de OAuth → Aplicación web**:
+   - URI de redirección autorizado: `https://mdy-taskhub.onrender.com/integraciones/google/callback/`
+5. Copiar a Render → Environment:
+
+| Variable | Valor |
+|---|---|
+| `GOOGLE_OAUTH_CLIENT_ID` | (Client ID, termina en `.apps.googleusercontent.com`) |
+| `GOOGLE_OAUTH_CLIENT_SECRET` | (Client secret) |
+
+La app pide solo permiso de **lectura** del calendario. Los eventos se resincronizan
+cada hora vía `/integraciones/tick/`.
+
 ## Opción B: Servidor Windows interno
 
 ```

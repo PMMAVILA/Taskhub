@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10b981"/>
+      <stop offset="1" stop-color="#047857"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#g)"/>
+  <path d="M14 46 L22 46 L32 30 L42 46 L50 46 L50 18 L43 18 L43 36 L34 22 L30 22 L21 36 L21 18 L14 18 Z"
+        fill="#ffffff" opacity="0.15"/>
+  <text x="32" y="41" text-anchor="middle" font-family="Arial, Helvetica, sans-serif"
+        font-size="22" font-weight="800" fill="#ffffff" letter-spacing="-1">MDY</text>
+</svg>

@@ -26,6 +26,26 @@ class CalendarFeed(models.Model):
         return f"{self.name} ({self.get_kind_display()})"
 
 
+class GoogleAccount(models.Model):
+    """Conexión OAuth con Google Calendar (API oficial, funciona en Workspace
+    aunque el admin tenga bloqueada la dirección ICS secreta)."""
+
+    owner = models.OneToOneField(User, on_delete=models.CASCADE, related_name="google_account")
+    refresh_token = models.CharField(max_length=300)
+    access_token = models.CharField(max_length=300, blank=True, default="")
+    token_expiry = models.DateTimeField(null=True, blank=True)
+    account_email = models.CharField(max_length=200, blank=True, default="")
+    last_synced = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=300, blank=True, default="")
+
+    class Meta:
+        verbose_name = "cuenta Google"
+        verbose_name_plural = "cuentas Google"
+
+    def __str__(self):
+        return f"Google de {self.owner.get_username()}"
+
+
 class NotionIntegration(models.Model):
     """Conexión a una base de datos de Notion por token de integración interna."""
 
