@@ -1,0 +1,38 @@
+<div class="bg-white rounded-lg shadow-sm border border-slate-200 p-3 {% if task.is_overdue %}border-l-4 border-l-red-500{% elif task.priority == 'alta' %}border-l-4 border-l-orange-400{% endif %}">
+  <div class="flex justify-between items-start gap-2">
+    <p class="font-medium text-sm text-slate-800">{{ task.title }}</p>
+    <span class="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded
+      {% if task.priority == 'alta' %}bg-red-100 text-red-700
+      {% elif task.priority == 'media' %}bg-amber-100 text-amber-700
+      {% else %}bg-slate-100 text-slate-600{% endif %}">{{ task.get_priority_display }}</span>
+  </div>
+  {% if task.description %}
+  <p class="text-xs text-slate-500 mt-1 line-clamp-2">{{ task.description }}</p>
+  {% endif %}
+  {% if task.due_date %}
+  <p class="text-xs mt-2 {% if task.is_overdue %}text-red-600 font-semibold{% else %}text-slate-400{% endif %}">
+    📅 {{ task.due_date|date:"d/m H:i" }}{% if task.is_overdue %} · VENCIDA{% endif %}</p>
+  {% endif %}
+  {% if editable %}
+  <div class="flex gap-1 mt-2 text-xs">
+    {% if task.status == 'pendiente' %}
+    <button hx-post="{% url 'tasks:set_status' task.pk 'en_progreso' %}" hx-target="#board-columns" hx-swap="outerHTML"
+            class="px-2 py-1 rounded bg-amber-50 text-amber-700 hover:bg-amber-100">▶ Iniciar</button>
+    {% elif task.status == 'en_progreso' %}
+    <button hx-post="{% url 'tasks:set_status' task.pk 'completada' %}" hx-target="#board-columns" hx-swap="outerHTML"
+            class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100">✔ Completar</button>
+    <button hx-post="{% url 'tasks:set_status' task.pk 'pendiente' %}" hx-target="#board-columns" hx-swap="outerHTML"
+            class="px-2 py-1 rounded bg-slate-50 text-slate-600 hover:bg-slate-100">⏸ Pausar</button>
+    {% elif task.status == 'completada' %}
+    <button hx-post="{% url 'tasks:set_status' task.pk 'pendiente' %}" hx-target="#board-columns" hx-swap="outerHTML"
+            class="px-2 py-1 rounded bg-slate-50 text-slate-600 hover:bg-slate-100">↩ Reabrir</button>
+    {% endif %}
+    <button hx-get="{% url 'tasks:edit' task.pk %}" hx-target="#task-modal-body"
+            onclick="document.getElementById('task-modal').classList.remove('hidden')"
+            class="px-2 py-1 rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100">✎</button>
+    <button hx-post="{% url 'tasks:delete' task.pk %}" hx-target="#board-columns" hx-swap="outerHTML"
+            hx-confirm="¿Eliminar esta tarea?"
+            class="px-2 py-1 rounded bg-red-50 text-red-600 hover:bg-red-100">🗑</button>
+  </div>
+  {% endif %}
+</div>

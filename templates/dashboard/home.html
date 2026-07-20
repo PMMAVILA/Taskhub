@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Inicio — MDY TaskHub{% endblock %}
+{% block content %}
+<h2 class="text-2xl font-bold text-slate-800 mb-6">Hola, {{ user.get_full_name|default:user.username }} 👋</h2>
+
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+  <div class="bg-white rounded-xl shadow p-5">
+    <p class="text-sm text-slate-500">Pendientes</p>
+    <p class="text-3xl font-bold text-indigo-600">{{ pending_count }}</p>
+  </div>
+  <div class="bg-white rounded-xl shadow p-5">
+    <p class="text-sm text-slate-500">En progreso</p>
+    <p class="text-3xl font-bold text-amber-500">{{ in_progress_count }}</p>
+  </div>
+  <div class="bg-white rounded-xl shadow p-5">
+    <p class="text-sm text-slate-500">Completadas hoy</p>
+    <p class="text-3xl font-bold text-emerald-600">{{ completed_today }}</p>
+  </div>
+</div>
+
+{% if overdue %}
+<div class="bg-red-50 border border-red-200 rounded-xl p-5 mb-6">
+  <h3 class="font-semibold text-red-700 mb-2">⚠️ Tareas vencidas</h3>
+  <ul class="text-sm text-red-600 space-y-1">
+    {% for t in overdue %}
+    <li>{{ t.title }} — venció el {{ t.due_date|date:"d/m H:i" }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="bg-white rounded-xl shadow p-5">
+  <h3 class="font-semibold text-slate-700 mb-3">Próximas fechas límite</h3>
+  {% if next_due %}
+  <ul class="divide-y divide-slate-100">
+    {% for t in next_due %}
+    <li class="py-2 flex justify-between text-sm">
+      <span class="text-slate-700">{{ t.title }}</span>
+      <span class="text-slate-500">{{ t.due_date|date:"D d/m H:i" }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-sm text-slate-400">Sin fechas límite próximas.</p>
+  {% endif %}
+</div>
+{% endblock %}

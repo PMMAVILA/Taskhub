@@ -1,0 +1,94 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}MDY TaskHub{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.13.10/dist/cdn.min.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<div class="flex min-h-screen">
+
+  {% if user.is_authenticated %}
+  <!-- Sidebar estilo Slack -->
+  <aside class="w-60 bg-slate-900 text-slate-300 flex flex-col shrink-0">
+    <div class="px-4 py-4 border-b border-slate-700">
+      <h1 class="text-white font-bold text-lg">MDY TaskHub</h1>
+      <p class="text-xs text-slate-400">{{ user.get_full_name|default:user.username }}
+        · {{ user.profile.get_role_display }}</p>
+      {% if user.profile.team %}
+      <p class="text-xs text-slate-500">Equipo: {{ user.profile.team }}</p>
+      {% endif %}
+    </div>
+    <nav class="flex-1 px-2 py-4 space-y-1 text-sm">
+      <p class="px-2 text-xs uppercase tracking-wide text-slate-500 mb-1">Espacio de trabajo</p>
+      <a href="{% url 'dashboard:home' %}"
+         class="block px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">🏠 Inicio</a>
+      <a href="{% url 'tasks:board' %}"
+         class="block px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white"># tareas-diarias</a>
+      <a href="{% url 'agenda:agenda' %}"
+         class="block px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white"># mi-agenda</a>
+      <a href="{% url 'dashboard:team_board' %}"
+         class="block px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white"># tablero-equipo</a>
+      <a href="{% url 'tasks:history' %}"
+         class="block px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white"># historial</a>
+      {% if user.is_staff %}
+      <p class="px-2 pt-4 text-xs uppercase tracking-wide text-slate-500 mb-1">Administración</p>
+      <a href="{% url 'admin:index' %}"
+         class="block px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">⚙️ Panel admin</a>
+      {% endif %}
+    </nav>
+    <form method="post" action="{% url 'logout' %}" class="p-3 border-t border-slate-700">
+      {% csrf_token %}
+      <button class="w-full text-left text-sm px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">
+        Cerrar sesión</button>
+    </form>
+  </aside>
+  {% endif %}
+
+  <main class="flex-1 p-6 overflow-x-auto">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+{% if user.is_authenticated %}
+<!-- Pop-up de recordatorios -->
+<div id="reminder-popup" class="hidden fixed bottom-5 right-5 z-50 w-80 bg-white rounded-lg shadow-2xl border-l-4 border-amber-500">
+  <div class="p-4">
+    <div class="flex justify-between items-start">
+      <h3 class="font-semibold text-slate-800">⏰ Recordatorio</h3>
+      <button onclick="document.getElementById('reminder-popup').classList.add('hidden')"
+              class="text-slate-400 hover:text-slate-600">✕</button>
+    </div>
+    <div id="reminder-body" class="mt-2 text-sm text-slate-600 space-y-1"></div>
+  </div>
+</div>
+<script>
+  const REMINDER_URL = "{% url 'tasks:reminders' %}";
+  const shownReminders = new Set();
+  async function checkReminders() {
+    try {
+      const res = await fetch(REMINDER_URL);
+      if (!res.ok) return;
+      const data = await res.json();
+      const items = [
+        ...data.overdue.map(t => ({...t, label: "VENCIDA", cls: "text-red-600"})),
+        ...data.due_soon.map(t => ({...t, label: "Por vencer", cls: "text-amber-600"})),
+      ].filter(t => !shownReminders.has(t.id + t.label));
+      if (!items.length) return;
+      items.forEach(t => shownReminders.add(t.id + t.label));
+      const body = document.getElementById("reminder-body");
+      body.innerHTML = items.map(t =>
+        `<p><span class="font-medium ${t.cls}">[${t.label}]</span> ${t.title} — ${t.due}</p>`).join("");
+      document.getElementById("reminder-popup").classList.remove("hidden");
+    } catch (e) { /* red no disponible: reintenta en el siguiente ciclo */ }
+  }
+  checkReminders();
+  setInterval(checkReminders, 60000);
+</script>
+{% endif %}
+</body>
+</html>

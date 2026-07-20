@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Tareas diarias — MDY TaskHub{% endblock %}
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+  <h2 class="text-2xl font-bold text-slate-800">Tareas diarias</h2>
+  <button hx-get="{% url 'tasks:create' %}" hx-target="#task-modal-body"
+          onclick="document.getElementById('task-modal').classList.remove('hidden')"
+          class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+    + Nueva tarea</button>
+</div>
+
+{% include "tasks/partials/board_columns.html" %}
+
+<!-- Modal crear/editar -->
+<div id="task-modal" class="hidden fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
+  <div class="bg-white rounded-xl shadow-2xl w-full max-w-md">
+    <div class="flex justify-between items-center px-5 py-3 border-b">
+      <h3 class="font-semibold text-slate-800">Tarea</h3>
+      <button onclick="document.getElementById('task-modal').classList.add('hidden')"
+              class="text-slate-400 hover:text-slate-600">✕</button>
+    </div>
+    <div id="task-modal-body" class="p-5"></div>
+  </div>
+</div>
+<script>
+  document.body.addEventListener("htmx:afterSwap", (e) => {
+    if (e.detail.target.id === "board-columns") {
+      document.getElementById("task-modal").classList.add("hidden");
+    }
+  });
+</script>
+{% endblock %}

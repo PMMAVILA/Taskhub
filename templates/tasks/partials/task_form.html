@@ -1,0 +1,20 @@
+<form {% if action == "create" %}hx-post="{% url 'tasks:create' %}"
+      {% else %}hx-post="{% url 'tasks:edit' task.pk %}"{% endif %}
+      hx-target="#board-columns" hx-swap="outerHTML" class="space-y-3">
+  {% for field in form %}
+  <div>
+    <label class="block text-sm font-medium text-slate-700 mb-1">{{ field.label }}</label>
+    {{ field }}
+    {% if field.errors %}
+    <p class="text-xs text-red-600 mt-1">{{ field.errors.0 }}</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+  <button class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg py-2">
+    Guardar</button>
+</form>
+<style>
+  #task-modal-body input, #task-modal-body textarea, #task-modal-body select {
+    width: 100%; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.4rem 0.6rem;
+  }
+</style>

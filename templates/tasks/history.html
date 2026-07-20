@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Historial — MDY TaskHub{% endblock %}
+{% block content %}
+<h2 class="text-2xl font-bold text-slate-800 mb-2">Historial de tareas completadas</h2>
+<p class="text-sm text-slate-500 mb-6">Tu récord diario. (Próximamente: puntos y recompensas 🏆)</p>
+
+{% if days %}
+<div class="space-y-6 max-w-2xl">
+  {% for day, logs in days.items %}
+  <div class="bg-white rounded-xl shadow p-5">
+    <div class="flex justify-between items-center mb-3">
+      <h3 class="font-semibold text-slate-700">{{ day|date:"l d/m/Y" }}</h3>
+      <span class="text-xs font-semibold bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full">
+        {{ logs|length }} completada{{ logs|length|pluralize }}</span>
+    </div>
+    <ul class="divide-y divide-slate-100">
+      {% for log in logs %}
+      <li class="py-2 flex justify-between text-sm">
+        <span class="text-slate-700">✔ {{ log.task.title }}</span>
+        <span class="text-slate-400">{{ log.completed_at|date:"H:i" }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p class="text-slate-400">Aún no has completado tareas.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Tablero de equipo — MDY TaskHub{% endblock %}
+{% block content %}
+<h2 class="text-2xl font-bold text-slate-800 mb-2">Tablero de equipo</h2>
+<p class="text-sm text-slate-500 mb-6">Vista de solo lectura de las tareas de tus compañeros.</p>
+
+{% if boards %}
+<div class="space-y-8">
+  {% for b in boards %}
+  <div>
+    <h3 class="font-semibold text-slate-700 mb-3">
+      👤 {{ b.member.get_full_name|default:b.member.username }}
+      {% if b.member.profile.team %}<span class="text-xs text-slate-400">· {{ b.member.profile.team }}</span>{% endif %}
+      <span class="text-xs px-2 py-0.5 rounded-full {% if b.member.profile.is_superior %}bg-purple-100 text-purple-700{% else %}bg-slate-100 text-slate-500{% endif %}">
+        {{ b.member.profile.get_role_display }}</span>
+    </h3>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="bg-slate-200/60 rounded-xl p-3">
+        <h4 class="text-xs font-semibold uppercase text-slate-600 mb-2">Prioridad ({{ b.priority_tasks|length }})</h4>
+        <div class="space-y-2">
+          {% for task in b.priority_tasks %}{% include "tasks/partials/task_card.html" %}{% empty %}
+          <p class="text-xs text-slate-400">—</p>{% endfor %}
+        </div>
+      </div>
+      <div class="bg-slate-200/60 rounded-xl p-3">
+        <h4 class="text-xs font-semibold uppercase text-slate-600 mb-2">En progreso ({{ b.in_progress_tasks|length }})</h4>
+        <div class="space-y-2">
+          {% for task in b.in_progress_tasks %}{% include "tasks/partials/task_card.html" %}{% empty %}
+          <p class="text-xs text-slate-400">—</p>{% endfor %}
+        </div>
+      </div>
+      <div class="bg-emerald-100/60 rounded-xl p-3">
+        <h4 class="text-xs font-semibold uppercase text-emerald-700 mb-2">Completadas ({{ b.completed_tasks|length }})</h4>
+        <div class="space-y-2">
+          {% for task in b.completed_tasks %}{% include "tasks/partials/task_card.html" %}{% empty %}
+          <p class="text-xs text-emerald-600/60">—</p>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p class="text-slate-400">No hay compañeros visibles todavía (asigna equipos desde el panel admin).</p>
+{% endif %}
+{% endblock %}
