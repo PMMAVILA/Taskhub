@@ -10,6 +10,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.utils.safestring import mark_safe
 
+from agenda.services import day_data
 from meetings.models import Meeting
 from rewards import services as rewards_services
 from tasks.models import Task, TaskCompletionLog
@@ -81,6 +82,26 @@ def team_board(request):
             "completed_tasks": tasks.filter(status=Task.Status.COMPLETADA)[:8],
         })
     return render(request, "dashboard/team_board.html", {"boards": boards})
+
+
+@login_required
+def team_calendar(request):
+    """Agenda de varias personas del equipo lado a lado, para un mismo día."""
+    try:
+        offset = int(request.GET.get("offset", 0))
+    except ValueError:
+        offset = 0
+    day = timezone.localdate() + timedelta(days=offset)
+
+    profile = request.user.profile
+    members = (profile.visible_users().select_related("profile", "profile__team")
+              .order_by("profile__team__name", "username"))
+    columns = [{"member": m, "data": day_data(m, day)} for m in members]
+
+    return render(request, "dashboard/team_calendar.html", {
+        "day": day, "offset": offset, "columns": columns,
+        "today": timezone.localdate(),
+    })
 
 
 @login_required

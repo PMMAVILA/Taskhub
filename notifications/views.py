@@ -13,6 +13,11 @@ from .models import Notification, PushSubscription, push
 from .webpush import web_push_enabled
 
 SERVICE_WORKER_JS = """
+self.addEventListener('install', function() { self.skipWaiting(); });
+self.addEventListener('activate', function(event) { event.waitUntil(clients.claim()); });
+// Passthrough: no cachea nada todavia, pero su presencia con un handler de
+// fetch es lo que Chrome/Edge exigen para poder instalar la app (PWA).
+self.addEventListener('fetch', function(event) { return; });
 self.addEventListener('push', function(event) {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) {}

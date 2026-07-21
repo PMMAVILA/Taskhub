@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Papelera — MDY TaskHub{% endblock %}
+{% block content %}
+<h2 class="text-2xl font-bold text-slate-800 mb-2">🗑 Papelera</h2>
+<p class="text-sm text-slate-500 mb-6">Tareas eliminadas en los últimos 30 días. Puedes restaurarlas o borrarlas para siempre.</p>
+
+{% if messages %}
+<div class="mb-4 space-y-2 max-w-2xl">
+  {% for m in messages %}
+  <p class="text-sm rounded-lg px-4 py-2 bg-emerald-50 text-emerald-700">{{ m }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="space-y-2 max-w-2xl">
+  {% for task in items %}
+  <div class="bg-white rounded-lg shadow-sm border border-slate-200 p-3 flex justify-between items-center gap-3">
+    <div class="min-w-0">
+      <p class="font-medium text-sm text-slate-800 truncate">{{ task.title }}</p>
+      <p class="text-xs text-slate-400">Eliminada el {{ task.deleted_at|date:"d/m/Y H:i" }}</p>
+    </div>
+    <div class="flex gap-1 shrink-0 text-xs">
+      <form method="post" action="{% url 'tasks:restore' task.pk %}">{% csrf_token %}
+        <button class="px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100">↩ Restaurar</button>
+      </form>
+      <form method="post" action="{% url 'tasks:purge' task.pk %}"
+            onsubmit="return confirm('Esto borra la tarea para siempre. ¿Continuar?')">{% csrf_token %}
+        <button class="px-2 py-1 rounded bg-red-50 text-red-600 hover:bg-red-100">Borrar para siempre</button>
+      </form>
+    </div>
+  </div>
+  {% empty %}
+  <p class="text-slate-400">La papelera está vacía.</p>
+  {% endfor %}
+</div>
+{% endblock %}

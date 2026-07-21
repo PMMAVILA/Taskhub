@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Calendario de equipo — MDY TaskHub{% endblock %}
+{% block content %}
+<div class="flex justify-between items-center flex-wrap gap-3 mb-2">
+  <h2 class="text-2xl font-bold text-slate-800">Calendario de equipo</h2>
+  <div class="bg-white rounded-lg shadow flex overflow-hidden text-sm">
+    <a href="?offset={{ offset|add:"-1" }}" class="px-3 py-1.5 text-slate-600 hover:bg-slate-50">←</a>
+    <a href="?offset=0" class="px-3 py-1.5 {% if offset == 0 %}text-indigo-600 font-medium{% else %}text-slate-600{% endif %} hover:bg-slate-50">Hoy</a>
+    <a href="?offset={{ offset|add:"1" }}" class="px-3 py-1.5 text-slate-600 hover:bg-slate-50">→</a>
+  </div>
+</div>
+<p class="text-sm text-slate-500 mb-6">{{ day|date:"l d/m/Y" }}{% if day == today %} · HOY{% endif %} — la agenda de cada persona, lado a lado.</p>
+
+<div class="overflow-x-auto">
+  <div class="flex gap-3 min-w-max pb-2">
+    {% for col in columns %}
+    <div class="bg-white rounded-xl shadow p-3 w-64 shrink-0">
+      <div class="flex items-center gap-2 mb-2 pb-2 border-b border-slate-100">
+        <div class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold shrink-0">
+          {{ col.member.first_name|default:col.member.username|slice:":1"|upper }}</div>
+        <div class="min-w-0">
+          <p class="text-sm font-medium text-slate-700 truncate">{{ col.member.get_full_name|default:col.member.username }}</p>
+          <p class="text-[11px] text-slate-400 truncate">{{ col.member.profile.team|default:"Sin equipo" }}</p>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        {% for e in col.data.events %}
+        <div class="text-xs bg-indigo-50 text-indigo-700 rounded px-2 py-1">
+          <span class="font-medium">{{ e.start_at|date:"H:i" }}</span> {{ e.title|truncatechars:28 }}
+        </div>
+        {% endfor %}
+        {% for t in col.data.due_tasks %}
+        <div class="text-xs bg-amber-50 text-amber-700 rounded px-2 py-1">
+          <span class="font-medium">{{ t.due_date|date:"H:i" }}</span> ⏳ {{ t.title|truncatechars:26 }}
+        </div>
+        {% endfor %}
+        {% if not col.data.events and not col.data.due_tasks %}
+        <p class="text-xs text-slate-400">Libre todo el día.</p>
+        {% endif %}
+      </div>
+      {% if col.data.free_ranges %}
+      <div class="mt-2 pt-2 border-t border-slate-100">
+        <p class="text-[10px] font-medium uppercase text-emerald-600 mb-1">🟢 Disponible</p>
+        <div class="flex flex-wrap gap-1">
+          {% for f in col.data.free_ranges %}
+          <span class="text-[10px] bg-emerald-50 text-emerald-700 px-1 py-0.5 rounded">{{ f.0|date:"H:i" }}–{{ f.1|date:"H:i" }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <p class="text-slate-400">No hay compañeros visibles todavía.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

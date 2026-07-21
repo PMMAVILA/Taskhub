@@ -1,13 +1,22 @@
 {% extends "base.html" %}
 {% block title %}Tareas diarias — MDY TaskHub{% endblock %}
 {% block content %}
-<div class="flex justify-between items-center mb-6">
+<div class="flex justify-between items-center mb-4 flex-wrap gap-3">
   <h2 class="text-2xl font-bold text-slate-800">Tareas diarias</h2>
   <button hx-get="{% url 'tasks:create' %}" hx-target="#task-modal-body"
           onclick="document.getElementById('task-modal').classList.remove('hidden')"
           class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
     + Nueva tarea</button>
 </div>
+
+{% if all_tags %}
+<div class="flex flex-wrap gap-2 mb-6 text-xs">
+  <a href="{% url 'tasks:board' %}" class="px-2.5 py-1 rounded-full {% if not active_tag %}bg-slate-800 text-white{% else %}bg-slate-100 text-slate-600 hover:bg-slate-200{% endif %}">Todas</a>
+  {% for tag in all_tags %}
+  <a href="?tag={{ tag.pk }}" class="px-2.5 py-1 rounded-full {% if active_tag == tag.pk %}bg-slate-800 text-white{% else %}{{ tag.badge_classes }} hover:opacity-75{% endif %}">{{ tag.name }}</a>
+  {% endfor %}
+</div>
+{% endif %}
 
 {% include "tasks/partials/board_columns.html" %}
 

@@ -1,4 +1,5 @@
 import re
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
@@ -12,7 +13,7 @@ from django.utils import timezone
 from notifications.models import Notification, push
 from . import emails
 from .forms import TaskForm
-from .models import Task, TaskAttachment, TaskComment, TaskGroup
+from .models import Tag, Task, TaskAttachment, TaskComment, TaskGroup, TaskSubitem
 
 MENTION_RE = re.compile(r"@(\w+)")
 
@@ -42,20 +43,26 @@ def _create_joint_copies(request, primary_task, extra_owners):
                  ref_id=sibling.pk, url="/tareas/")
 
 
-def _board_context(user):
+def _board_context(user, tag_id=None):
     tasks = Task.objects.filter(owner=user)
+    if tag_id:
+        tasks = tasks.filter(tags__id=tag_id)
     return {
         "priority_tasks": tasks.filter(status=Task.Status.PENDIENTE).order_by("priority", "due_date"),
         "in_progress_tasks": tasks.filter(status=Task.Status.EN_PROGRESO).order_by("due_date"),
         "completed_tasks": tasks.filter(status=Task.Status.COMPLETADA).order_by("-completed_at")[:15],
         "board_user": user,
         "editable": True,
+        "active_tag": int(tag_id) if tag_id else None,
+        "tag_qs": f"?tag={tag_id}" if tag_id else "",
     }
 
 
 @login_required
 def board(request):
-    return render(request, "tasks/board.html", _board_context(request.user))
+    context = _board_context(request.user, request.GET.get("tag"))
+    context["all_tags"] = Tag.objects.filter(tasks__owner=request.user).distinct()
+    return render(request, "tasks/board.html", context)
 
 
 @login_required
@@ -140,7 +147,8 @@ def set_status(request, pk, status):
         task.completed_at = None
         task.save()
         task.sync_group_status()
-    return render(request, "tasks/partials/board_columns.html", _board_context(request.user))
+    return render(request, "tasks/partials/board_columns.html",
+                 _board_context(request.user, request.GET.get("tag")))
 
 
 @login_required
@@ -149,8 +157,38 @@ def delete(request, pk):
     if not task.can_edit(request.user):
         return HttpResponseForbidden()
     if request.method == "POST":
+        task.soft_delete()  # va a la papelera, no se borra de una vez
+    return render(request, "tasks/partials/board_columns.html",
+                 _board_context(request.user, request.GET.get("tag")))
+
+
+@login_required
+def trash(request):
+    """Papelera: tareas eliminadas en los últimos 30 días, con opción de restaurar."""
+    cutoff = timezone.now() - timedelta(days=30)
+    items = (Task.all_objects.filter(owner=request.user, deleted_at__isnull=False,
+                                     deleted_at__gte=cutoff)
+             .order_by("-deleted_at"))
+    return render(request, "tasks/trash.html", {"items": items})
+
+
+@login_required
+def restore(request, pk):
+    task = get_object_or_404(Task.all_objects, pk=pk, owner=request.user, deleted_at__isnull=False)
+    if request.method == "POST":
+        task.restore()
+        messages.success(request, f'"{task.title}" restaurada.')
+    return redirect("tasks:trash")
+
+
+@login_required
+def purge(request, pk):
+    """Elimina definitivamente (sin vuelta atrás) desde la papelera."""
+    task = get_object_or_404(Task.all_objects, pk=pk, owner=request.user, deleted_at__isnull=False)
+    if request.method == "POST":
         task.delete()
-    return render(request, "tasks/partials/board_columns.html", _board_context(request.user))
+        messages.success(request, "Tarea eliminada definitivamente.")
+    return redirect("tasks:trash")
 
 
 def _can_view_task(user, task):
@@ -174,9 +212,45 @@ def detail(request, pk):
     return render(request, "tasks/detail.html", {
         "task": task, "comments": comments,
         "attachments": task.attachments.select_related("uploaded_by"),
+        "subitems": task.subitems.all(),
         "can_edit": task.can_edit(request.user),
         "max_upload_mb": settings.MAX_UPLOAD_SIZE_MB,
     })
+
+
+@login_required
+def subitem_add(request, pk):
+    task = get_object_or_404(Task, pk=pk)
+    if not _can_view_task(request.user, task):
+        return HttpResponseForbidden()
+    if request.method == "POST":
+        text = request.POST.get("text", "").strip()
+        if text:
+            last_order = task.subitems.count()
+            TaskSubitem.objects.create(task=task, text=text[:300], order=last_order)
+    return redirect("tasks:detail", pk=pk)
+
+
+@login_required
+def subitem_toggle(request, pk):
+    item = get_object_or_404(TaskSubitem.objects.select_related("task"), pk=pk)
+    if not _can_view_task(request.user, item.task):
+        return HttpResponseForbidden()
+    if request.method == "POST":
+        item.done = not item.done
+        item.save(update_fields=["done"])
+    return redirect("tasks:detail", pk=item.task_id)
+
+
+@login_required
+def subitem_delete(request, pk):
+    item = get_object_or_404(TaskSubitem.objects.select_related("task"), pk=pk)
+    if not item.task.can_edit(request.user):
+        return HttpResponseForbidden()
+    task_id = item.task_id
+    if request.method == "POST":
+        item.delete()
+    return redirect("tasks:detail", pk=task_id)
 
 
 @login_required

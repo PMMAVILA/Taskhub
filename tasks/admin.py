@@ -1,13 +1,21 @@
 from django.contrib import admin
 
-from .models import Task, TaskAttachment, TaskComment, TaskCompletionLog, TaskGroup
+from .models import Tag, Task, TaskAttachment, TaskComment, TaskCompletionLog, TaskGroup, TaskSubitem
+
+
+@admin.register(Tag)
+class TagAdmin(admin.ModelAdmin):
+    list_display = ("name", "color")
 
 
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
-    list_display = ("title", "owner", "priority", "status", "due_date", "group")
+    list_display = ("title", "owner", "priority", "status", "due_date", "group", "deleted_at")
     list_filter = ("status", "priority", "team")
     search_fields = ("title",)
+
+    def get_queryset(self, request):
+        return Task.all_objects.all()  # el admin debe ver también las de la papelera
 
 
 @admin.register(TaskGroup)
@@ -28,3 +36,8 @@ class TaskCommentAdmin(admin.ModelAdmin):
 @admin.register(TaskAttachment)
 class TaskAttachmentAdmin(admin.ModelAdmin):
     list_display = ("task", "filename", "uploaded_by", "uploaded_at")
+
+
+@admin.register(TaskSubitem)
+class TaskSubitemAdmin(admin.ModelAdmin):
+    list_display = ("task", "text", "done")

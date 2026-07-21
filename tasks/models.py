@@ -22,6 +22,30 @@ def _add_months(dt, months):
     return dt.replace(year=year, month=month, day=day)
 
 
+class Tag(models.Model):
+    COLOR_CHOICES = [
+        ("slate", "Gris"), ("red", "Rojo"), ("amber", "Ámbar"), ("emerald", "Verde"),
+        ("indigo", "Índigo"), ("purple", "Morado"), ("pink", "Rosa"),
+    ]
+    name = models.CharField(max_length=40, unique=True)
+    color = models.CharField(max_length=10, choices=COLOR_CHOICES, default="slate")
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "etiqueta"
+
+    def __str__(self):
+        return self.name
+
+    def badge_classes(self):
+        return {
+            "slate": "bg-slate-100 text-slate-600", "red": "bg-red-100 text-red-700",
+            "amber": "bg-amber-100 text-amber-700", "emerald": "bg-emerald-100 text-emerald-700",
+            "indigo": "bg-indigo-100 text-indigo-700", "purple": "bg-purple-100 text-purple-700",
+            "pink": "bg-pink-100 text-pink-700",
+        }[self.color]
+
+
 class TaskGroup(models.Model):
     """Agrupa copias de una misma tarea asignada a varias personas: cambiar
     el estado de una copia propaga el cambio a las demás."""
@@ -30,6 +54,18 @@ class TaskGroup(models.Model):
     class Meta:
         verbose_name = "tarea conjunta"
         verbose_name_plural = "tareas conjuntas"
+
+
+class TaskQuerySet(models.QuerySet):
+    def alive(self):
+        return self.filter(deleted_at__isnull=True)
+
+
+class TaskManager(models.Manager):
+    """Manager por defecto: excluye las tareas en la papelera para no tener
+    que tocar cada consulta existente en el resto de la app."""
+    def get_queryset(self):
+        return TaskQuerySet(self.model, using=self._db).filter(deleted_at__isnull=True)
 
 
 class Task(models.Model):
@@ -65,6 +101,11 @@ class Task(models.Model):
                               related_name="tasks", verbose_name="tarea conjunta")
     recurrence = models.CharField("se repite", max_length=10, choices=RECURRENCE_CHOICES,
                                   blank=True, default="")
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    tags = models.ManyToManyField(Tag, blank=True, related_name="tasks")
+
+    objects = TaskManager()
+    all_objects = models.Manager()  # incluye las eliminadas (papelera / restaurar)
 
     class Meta:
         ordering = ["due_date", "-priority"]
@@ -106,11 +147,27 @@ class Task(models.Model):
     def can_edit(self, user):
         return user.pk in (self.owner_id, self.assigned_by_id)
 
+    def soft_delete(self):
+        self.deleted_at = timezone.now()
+        self.save(update_fields=["deleted_at"])
+
+    def restore(self):
+        self.deleted_at = None
+        self.save(update_fields=["deleted_at"])
+
+    def subitem_progress(self):
+        total = self.subitems.count()
+        if not total:
+            return None
+        done = self.subitems.filter(done=True).count()
+        return {"done": done, "total": total, "pct": round(100 * done / total)}
+
     def group_mates(self):
         """Dueños de las demás copias de esta tarea conjunta."""
         if not self.group_id:
             return User.objects.none()
-        return User.objects.filter(tasks__group_id=self.group_id).exclude(pk=self.owner_id).distinct()
+        return (User.objects.filter(tasks__group_id=self.group_id, tasks__deleted_at__isnull=True)
+                .exclude(pk=self.owner_id).distinct())
 
     def sync_group_status(self):
         """Propaga el estado/fecha de completado de esta copia a sus hermanas
@@ -131,6 +188,18 @@ class Task(models.Model):
             else:
                 sibling.completed_at = None
                 sibling.save(update_fields=["status", "completed_at"])
+
+
+class TaskSubitem(models.Model):
+    """Un punto del checklist de una tarea (subtarea ligera)."""
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="subitems")
+    text = models.CharField(max_length=300)
+    done = models.BooleanField(default=False)
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order", "created_at"]
 
 
 class TaskAttachment(models.Model):

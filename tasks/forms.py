@@ -1,18 +1,19 @@
 from django import forms
 
-from .models import Task
+from .models import Tag, Task
 
 
 class TaskForm(forms.ModelForm):
     class Meta:
         model = Task
-        fields = ["title", "description", "priority", "status", "due_date", "recurrence"]
+        fields = ["title", "description", "priority", "status", "due_date", "recurrence", "tags"]
         widgets = {
             "due_date": forms.DateTimeInput(attrs={"type": "datetime-local"},
                                             format="%Y-%m-%dT%H:%M"),
             "description": forms.Textarea(attrs={"rows": 3}),
+            "tags": forms.CheckboxSelectMultiple(),
         }
-        labels = {"recurrence": "Repetir"}
+        labels = {"recurrence": "Repetir", "tags": "Etiquetas"}
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)

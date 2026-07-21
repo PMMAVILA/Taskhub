@@ -39,6 +39,46 @@
 </div>
 
 <div class="bg-white rounded-xl shadow p-6 mt-4 max-w-2xl">
+  <h3 class="font-semibold text-slate-700 mb-3">☑ Checklist</h3>
+  {% with progress=task.subitem_progress %}
+  {% if progress %}
+  <div class="mb-3">
+    <div class="flex justify-between text-xs text-slate-500 mb-1">
+      <span>{{ progress.done }}/{{ progress.total }}</span><span>{{ progress.pct }}%</span>
+    </div>
+    <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+      <div class="h-full bg-emerald-500" style="width: {{ progress.pct }}%"></div>
+    </div>
+  </div>
+  {% endif %}
+  {% endwith %}
+  <div class="space-y-1 mb-3">
+    {% for item in subitems %}
+    <div class="flex items-center gap-2 text-sm group">
+      <form method="post" action="{% url 'tasks:subitem_toggle' item.pk %}" class="shrink-0">{% csrf_token %}
+        <button class="w-4 h-4 rounded border {% if item.done %}bg-emerald-500 border-emerald-500{% else %}border-slate-300{% endif %} flex items-center justify-center text-white text-[10px]">
+          {% if item.done %}✓{% endif %}</button>
+      </form>
+      <span class="flex-1 {% if item.done %}line-through text-slate-400{% else %}text-slate-700{% endif %}">{{ item.text }}</span>
+      {% if can_edit %}
+      <form method="post" action="{% url 'tasks:subitem_delete' item.pk %}" class="opacity-0 group-hover:opacity-100">{% csrf_token %}
+        <button class="text-slate-300 hover:text-red-500 text-xs">✕</button>
+      </form>
+      {% endif %}
+    </div>
+    {% empty %}
+    <p class="text-sm text-slate-400">Sin puntos en el checklist.</p>
+    {% endfor %}
+  </div>
+  <form method="post" action="{% url 'tasks:subitem_add' task.pk %}" class="flex gap-2">
+    {% csrf_token %}
+    <input type="text" name="text" placeholder="Agregar un punto…" required
+           class="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+    <button class="text-sm px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">+ Agregar</button>
+  </form>
+</div>
+
+<div class="bg-white rounded-xl shadow p-6 mt-4 max-w-2xl">
   <h3 class="font-semibold text-slate-700 mb-3">📎 Adjuntos</h3>
   <div class="space-y-1 mb-3">
     {% for a in attachments %}
