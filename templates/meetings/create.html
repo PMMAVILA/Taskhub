@@ -91,6 +91,10 @@
     try {
       const res = await fetch(`${COMMON_URL}?fecha=${date}&attendees=${attendeeIds}`);
       const data = await res.json();
+      if (data.absent && data.absent.length) {
+        status.textContent = `⚠ ${data.absent.join(", ")} ${data.absent.length > 1 ? "están" : "está"} de ausencia ese día — elige otra fecha.`;
+        return;
+      }
       if (!data.slots.length) { status.textContent = "Sin huecos en común ese día dentro del horario laboral."; return; }
       status.textContent = "Clic en un horario para usarlo (dura 1 hora):";
       box.innerHTML = data.slots.map(s =>

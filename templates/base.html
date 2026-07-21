@@ -142,6 +142,10 @@
          class="flex items-center gap-2.5 px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
         Mi agenda</a>
+      <a href="{% url 'accounts:absences' %}"
+         class="flex items-center gap-2.5 px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Ausencias</a>
       <a href="{% url 'dashboard:team_board' %}"
          class="flex items-center gap-2.5 px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197"/></svg>
@@ -184,12 +188,20 @@
          class="flex items-center gap-2.5 px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 16l4-6 4 3 5-8"/></svg>
         Carga de trabajo</a>
+      <a href="{% url 'dashboard:audit_log' %}"
+         class="flex items-center gap-2.5 px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        Auditoría</a>
       {% endif %}
       <a href="{% url 'notifications:center' %}"
          class="flex items-center gap-2.5 px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
         Notificaciones
         <span id="badge-notif" class="ml-auto text-xs bg-red-500 text-white rounded-full px-1.5 {% if not unread_notifications %}hidden{% endif %}">{{ unread_notifications }}</span></a>
+      <a href="{% url 'security' %}"
+         class="flex items-center gap-2.5 px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        Seguridad</a>
       <p class="px-2 pt-4 text-xs uppercase tracking-wide text-slate-500 mb-1">Conexiones</p>
       <a href="{% url 'integrations:index' %}"
          class="flex items-center gap-2.5 px-2 py-1.5 rounded hover:bg-slate-700 hover:text-white">

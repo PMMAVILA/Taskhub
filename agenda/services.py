@@ -7,6 +7,7 @@ from django.conf import settings
 from django.utils import timezone
 from django.utils.formats import date_format
 
+from accounts.models import Absence
 from tasks.models import Task
 from .models import CalendarEvent
 
@@ -54,21 +55,29 @@ def _free_ranges(day, events):
     return free
 
 
+def absence_for(user, day):
+    return Absence.objects.filter(user=user, start_date__lte=day, end_date__gte=day).first()
+
+
 def day_data(user, day):
     start, end = _day_bounds(day)
+    absence = absence_for(user, day)
     events = list(CalendarEvent.objects.filter(owner=user, start_at__gte=start, start_at__lt=end)
                   .order_by("start_at"))
     due_tasks = (Task.objects.filter(owner=user, due_date__gte=start, due_date__lt=end)
                  .exclude(status__in=[Task.Status.COMPLETADA, Task.Status.PROPUESTA]))
-    return {"date": day, "events": events, "due_tasks": due_tasks,
-           "free_ranges": _free_ranges(day, events)}
+    return {"date": day, "events": events, "due_tasks": due_tasks, "absence": absence,
+           "free_ranges": [] if absence else _free_ranges(day, events)}
 
 
 def common_free_ranges(users, day):
     """Intersección de los rangos libres de varias personas para un día:
-    los huecos donde TODAS están disponibles a la vez."""
+    los huecos donde TODAS están disponibles a la vez. Si alguien está
+    ausente ese día, no hay huecos comunes posibles."""
     users = list(users)
     if not users:
+        return []
+    if any(absence_for(u, day) for u in users):
         return []
     common = _free_ranges(day, CalendarEvent.objects.filter(owner=users[0]).filter(
         start_at__gte=_day_bounds(day)[0], start_at__lt=_day_bounds(day)[1]))

@@ -273,3 +273,19 @@ class TaskCompletionLog(models.Model):
 
     class Meta:
         ordering = ["-completed_at"]
+
+
+class TaskAuditLog(models.Model):
+    """Trazabilidad: quién cambió qué y cuándo en una tarea."""
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="audit_logs")
+    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name="task_audit_entries")
+    action = models.CharField(max_length=300)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+def log_task_action(task, actor, action):
+    TaskAuditLog.objects.create(task=task, actor=actor, action=action[:300])

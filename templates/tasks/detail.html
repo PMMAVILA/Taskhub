@@ -125,6 +125,21 @@
   </form>
 </div>
 
+<div class="bg-white rounded-xl shadow p-6 mt-4 max-w-2xl">
+  <h3 class="font-semibold text-slate-700 mb-3">🕓 Historial de cambios</h3>
+  <div class="space-y-2">
+    {% for log in audit_logs %}
+    <div class="text-xs text-slate-500 flex gap-2">
+      <span class="shrink-0">{{ log.created_at|date:"d/m H:i" }}</span>
+      <span><b class="text-slate-700">{{ log.actor.get_full_name|default:log.actor.username|default:"Sistema" }}</b>
+        {{ log.action|lower }}</span>
+    </div>
+    {% empty %}
+    <p class="text-sm text-slate-400">Sin cambios registrados todavía.</p>
+    {% endfor %}
+  </div>
+</div>
+
 <!-- Modal de edición (reutiliza el parcial del tablero) -->
 <div id="task-modal" class="hidden fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
   <div class="bg-white rounded-xl shadow-2xl w-full max-w-md">

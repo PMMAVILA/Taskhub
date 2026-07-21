@@ -1,15 +1,135 @@
 from django.contrib import messages
+from django.contrib.auth import authenticate
+from django.contrib.auth import login as auth_login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.db.models import Q
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
 
 from agenda.services import build_agenda_context
 from notifications.models import Notification, push
 from tasks import emails
 from tasks.forms import ProposeForm
 from tasks.models import Task
+from .forms import AbsenceForm
+from .models import Absence
+from .twofactor import generate_secret, provisioning_uri, qr_svg, verify_code
+
+
+def login_view(request):
+    error = False
+    if request.method == "POST":
+        username = request.POST.get("username", "")
+        password = request.POST.get("password", "")
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            profile = getattr(user, "profile", None)
+            if profile and profile.two_factor_enabled:
+                request.session["2fa_user_id"] = user.pk
+                request.session["2fa_backend"] = user.backend
+                return redirect("verify_2fa")
+            auth_login(request, user)
+            return redirect(request.GET.get("next") or reverse("dashboard:home"))
+        error = True
+    return render(request, "accounts/login.html", {"error": error})
+
+
+def verify_2fa_view(request):
+    user_id = request.session.get("2fa_user_id")
+    if not user_id:
+        return redirect("login")
+    target = get_object_or_404(User, pk=user_id, is_active=True)
+    error = False
+    if request.method == "POST":
+        code = request.POST.get("code", "")
+        if verify_code(target.profile.two_factor_secret, code):
+            backend = request.session.pop("2fa_backend",
+                                          "django.contrib.auth.backends.ModelBackend")
+            del request.session["2fa_user_id"]
+            target.backend = backend
+            auth_login(request, target)
+            return redirect("dashboard:home")
+        error = True
+    return render(request, "accounts/verify_2fa.html",
+                  {"error": error, "target_username": target.username})
+
+
+@login_required
+def security_settings(request):
+    """Activar/desactivar verificación en dos pasos (TOTP) para la cuenta propia."""
+    profile = request.user.profile
+    error = None
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "confirm_setup" and not profile.two_factor_enabled:
+            secret = request.session.get("pending_2fa_secret")
+            code = request.POST.get("code", "")
+            if secret and verify_code(secret, code):
+                profile.two_factor_secret = secret
+                profile.two_factor_enabled = True
+                profile.save(update_fields=["two_factor_secret", "two_factor_enabled"])
+                del request.session["pending_2fa_secret"]
+                messages.success(request, "Verificación en dos pasos activada.")
+                return redirect("security")
+            error = "Código incorrecto, intenta de nuevo."
+        elif action == "disable" and profile.two_factor_enabled:
+            code = request.POST.get("code", "")
+            if verify_code(profile.two_factor_secret, code):
+                profile.two_factor_secret = ""
+                profile.two_factor_enabled = False
+                profile.save(update_fields=["two_factor_secret", "two_factor_enabled"])
+                messages.success(request, "Verificación en dos pasos desactivada.")
+                return redirect("security")
+            error = "Código incorrecto."
+        elif action == "restart_setup":
+            request.session["pending_2fa_secret"] = generate_secret()
+
+    qr = setup_secret = None
+    if not profile.two_factor_enabled:
+        if "pending_2fa_secret" not in request.session:
+            request.session["pending_2fa_secret"] = generate_secret()
+        setup_secret = request.session["pending_2fa_secret"]
+        qr = qr_svg(provisioning_uri(request.user, setup_secret))
+
+    return render(request, "accounts/security.html", {
+        "profile": profile, "qr": qr, "setup_secret": setup_secret, "error": error,
+    })
+
+
+@login_required
+def absences(request):
+    """Registrar ausencias/vacaciones propias y ver las del equipo visible,
+    para no agendar reuniones encima."""
+    if request.method == "POST":
+        form = AbsenceForm(request.POST)
+        if form.is_valid():
+            absence = form.save(commit=False)
+            if absence.end_date < absence.start_date:
+                form.add_error("end_date", "Debe ser igual o posterior a la fecha de inicio.")
+            else:
+                absence.user = request.user
+                absence.save()
+                messages.success(request, "Ausencia registrada.")
+                return redirect("accounts:absences")
+    else:
+        form = AbsenceForm()
+    mine = Absence.objects.filter(user=request.user)
+    team = (Absence.objects.filter(user__in=request.user.profile.visible_users(),
+                                   end_date__gte=timezone.localdate())
+           .exclude(user=request.user).select_related("user").order_by("start_date"))
+    return render(request, "accounts/absences.html", {"form": form, "mine": mine, "team": team})
+
+
+@login_required
+def absence_delete(request, pk):
+    absence = get_object_or_404(Absence, pk=pk, user=request.user)
+    if request.method == "POST":
+        absence.delete()
+        messages.success(request, "Ausencia eliminada.")
+    return redirect("accounts:absences")
 
 
 @login_required

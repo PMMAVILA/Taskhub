@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from agenda.models import CalendarEvent
-from agenda.services import common_free_ranges
+from agenda.services import absence_for, common_free_ranges
 from integrations import services as integ_services
 from integrations.models import GoogleAccount, NotionIntegration
 from notifications.models import Notification, push
@@ -46,7 +46,8 @@ def common_schedule(request):
              "start_iso": timezone.localtime(s).strftime("%Y-%m-%dT%H:%M"),
              "end_iso": timezone.localtime(e).strftime("%Y-%m-%dT%H:%M")}
             for s, e in ranges]
-    return JsonResponse({"slots": slots})
+    absent = [u.get_full_name() or u.username for u in users if absence_for(u, day)]
+    return JsonResponse({"slots": slots, "absent": absent})
 
 
 @login_required

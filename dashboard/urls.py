@@ -12,4 +12,5 @@ urlpatterns = [
     path("reportes/", views.reports, name="reports"),
     path("reportes/exportar/", views.reports_export, name="reports_export"),
     path("carga-trabajo/", views.workload, name="workload"),
+    path("auditoria/", views.audit_log, name="audit_log"),
 ]

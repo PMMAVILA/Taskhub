@@ -18,6 +18,7 @@ class Notification(models.Model):
         MENCION = "mencion", "Mención en comentario"
         ESCALADA = "escalada", "Tarea escalada al superior"
         RACHA = "racha", "Racha en riesgo"
+        SOBRECARGA = "sobrecarga", "Riesgo de sobrecarga"
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
     kind = models.CharField(max_length=12, choices=Kind.choices)
@@ -53,7 +54,7 @@ class PushSubscription(models.Model):
 
 
 CRITICAL_KINDS = {Notification.Kind.VENCIDA, Notification.Kind.ESCALADA,
-                  Notification.Kind.PROPUESTA_RECHAZADA}
+                  Notification.Kind.PROPUESTA_RECHAZADA, Notification.Kind.SOBRECARGA}
 
 
 def push(user, kind, text, ref_id=None, url=""):

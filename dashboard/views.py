@@ -14,7 +14,8 @@ from django.utils.safestring import mark_safe
 from agenda.services import day_data
 from meetings.models import Meeting
 from rewards import services as rewards_services
-from tasks.models import Task, TaskCompletionLog
+from tasks.automations import OVERLOAD_OVERDUE_THRESHOLD, OVERLOAD_TOTAL_THRESHOLD
+from tasks.models import Task, TaskAuditLog, TaskCompletionLog
 
 
 def home(request):
@@ -116,13 +117,16 @@ def workload(request):
     for member in request.user.profile.visible_users().select_related("profile", "profile__team"):
         active = Task.objects.filter(owner=member).exclude(
             status__in=[Task.Status.COMPLETADA, Task.Status.PROPUESTA])
+        total = active.count()
+        overdue = sum(1 for t in active if t.is_overdue)
         rows.append({
             "member": member,
             "alta": active.filter(priority=Task.Priority.ALTA).count(),
             "media": active.filter(priority=Task.Priority.MEDIA).count(),
             "baja": active.filter(priority=Task.Priority.BAJA).count(),
-            "total": active.count(),
-            "overdue": sum(1 for t in active if t.is_overdue),
+            "total": total,
+            "overdue": overdue,
+            "at_risk": total >= OVERLOAD_TOTAL_THRESHOLD or overdue >= OVERLOAD_OVERDUE_THRESHOLD,
         })
     rows.sort(key=lambda r: r["total"], reverse=True)
     max_total = max((r["total"] for r in rows), default=0)
@@ -135,6 +139,16 @@ def workload(request):
     return render(request, "dashboard/workload.html", {
         "rows": rows, "max_total": max_total, "chart_data": chart_data,
     })
+
+
+def audit_log(request):
+    """Trazabilidad: últimos cambios en tareas del equipo visible. Solo superiores."""
+    if not request.user.profile.is_superior:
+        return HttpResponseForbidden("Solo disponible para superiores.")
+    visible_ids = request.user.profile.visible_users().values_list("pk", flat=True)
+    entries = (TaskAuditLog.objects.filter(task__owner_id__in=visible_ids)
+              .select_related("task", "actor", "task__owner")[:150])
+    return render(request, "dashboard/audit_log.html", {"entries": entries})
 
 
 def _report_rows(user, prev_week):

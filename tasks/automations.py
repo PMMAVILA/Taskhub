@@ -13,6 +13,8 @@ from .models import Task
 
 ESCALATION_HOURS = 48
 STREAK_ALERT_HOUR = 18  # hora local a partir de la cual se avisa de racha en riesgo
+OVERLOAD_OVERDUE_THRESHOLD = 3
+OVERLOAD_TOTAL_THRESHOLD = 8
 
 
 def _escalate_overdue():
@@ -55,8 +57,33 @@ def _warn_streaks_at_risk():
     return count
 
 
+def _warn_overload_risk():
+    """Si alguien acumula muchas tareas activas o vencidas, avisa a su
+    superior directo — una vez por persona por día."""
+    today = timezone.localdate()
+    day_of_year = today.timetuple().tm_yday
+    count = 0
+    reports = (User.objects.filter(is_active=True, profile__manager__isnull=False)
+              .select_related("profile__manager"))
+    for report in reports:
+        manager = report.profile.manager
+        active = Task.objects.filter(owner=report).exclude(
+            status__in=[Task.Status.COMPLETADA, Task.Status.PROPUESTA])
+        total = active.count()
+        overdue = sum(1 for t in active if t.is_overdue)
+        if total >= OVERLOAD_TOTAL_THRESHOLD or overdue >= OVERLOAD_OVERDUE_THRESHOLD:
+            report_name = report.get_full_name() or report.username
+            extra = f", {overdue} vencidas" if overdue else ""
+            push(manager, Notification.Kind.SOBRECARGA,
+                 f"{report_name} tiene sobrecarga de trabajo ({total} tareas activas{extra})",
+                 ref_id=report.pk * 1000 + day_of_year, url="/carga-trabajo/")
+            count += 1
+    return count
+
+
 def run_automations():
     return {
         "escalated": _escalate_overdue(),
         "streak_alerts": _warn_streaks_at_risk(),
+        "overload_alerts": _warn_overload_risk(),
     }

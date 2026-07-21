@@ -23,6 +23,8 @@ class Profile(models.Model):
                              related_name="members", verbose_name="equipo")
     manager = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
                                 related_name="reports", verbose_name="superior directo")
+    two_factor_secret = models.CharField(max_length=32, blank=True, default="")
+    two_factor_enabled = models.BooleanField(default=False)
 
     class Meta:
         verbose_name = "perfil"
@@ -42,3 +44,24 @@ class Profile(models.Model):
         if self.team_id:
             return User.objects.filter(is_active=True, profile__team_id=self.team_id)
         return User.objects.filter(pk=self.user_id)
+
+
+class Absence(models.Model):
+    """Ausencia/vacaciones: bloquea la agenda de la persona esos días y
+    avisa si alguien intenta agendar una reunión en ese rango."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="absences")
+    start_date = models.DateField("desde")
+    end_date = models.DateField("hasta")
+    note = models.CharField("motivo", max_length=200, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-start_date"]
+        verbose_name = "ausencia"
+        verbose_name_plural = "ausencias"
+
+    def __str__(self):
+        return f"{self.user.get_username()} ausente {self.start_date}–{self.end_date}"
+
+    def covers(self, day):
+        return self.start_date <= day <= self.end_date

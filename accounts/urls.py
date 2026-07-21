@@ -6,5 +6,7 @@ app_name = "accounts"
 
 urlpatterns = [
     path("", views.people, name="people"),
+    path("ausencias/", views.absences, name="absences"),
+    path("ausencias/<int:pk>/eliminar/", views.absence_delete, name="absence_delete"),
     path("<str:username>/", views.profile_detail, name="profile"),
 ]

@@ -13,7 +13,8 @@ from django.utils import timezone
 from notifications.models import Notification, push
 from . import emails
 from .forms import TaskForm, TaskTemplateForm
-from .models import Tag, Task, TaskAttachment, TaskComment, TaskGroup, TaskSubitem, TaskTemplate
+from .models import (Tag, Task, TaskAttachment, TaskComment, TaskGroup,
+                     TaskSubitem, TaskTemplate, log_task_action)
 
 MENTION_RE = re.compile(r"@(\w+)")
 
@@ -41,6 +42,24 @@ def _create_joint_copies(request, primary_task, extra_owners):
             push(owner, Notification.Kind.ASIGNADA,
                  f"{me} te asignó (tarea conjunta): {sibling.title}",
                  ref_id=sibling.pk, url="/tareas/")
+
+
+def _log_edit_diff(task, actor, before, previous_owner_id):
+    changes = []
+    if before["title"] != task.title:
+        changes.append(f'título a "{task.title}"')
+    if before["priority"] != task.get_priority_display():
+        changes.append(f"prioridad a {task.get_priority_display()}")
+    if before["status"] != task.get_status_display():
+        changes.append(f"estado a {task.get_status_display()}")
+    if before["due_date"] != task.due_date:
+        due = (timezone.localtime(task.due_date).strftime("%d/%m/%Y %H:%M")
+               if task.due_date else "sin fecha")
+        changes.append(f"fecha límite a {due}")
+    if task.owner_id != previous_owner_id:
+        changes.append(f"responsable a {task.owner.get_full_name() or task.owner.username}")
+    if changes:
+        log_task_action(task, actor, "Actualizó " + "; ".join(changes))
 
 
 def _board_context(user, tag_id=None):
@@ -121,6 +140,11 @@ def create(request):
             task.assigned_by = request.user
             task.team = getattr(task.owner.profile, "team", None)
             task.save()
+            if task.owner == request.user:
+                log_task_action(task, request.user, "Creó la tarea")
+            else:
+                log_task_action(task, request.user,
+                                f"Creó la tarea y la asignó a {task.owner.get_full_name() or task.owner.username}")
             if task.owner != request.user:
                 emails.notify_assignment(task)
                 push(task.owner, Notification.Kind.ASIGNADA,
@@ -142,6 +166,8 @@ def edit(request, pk):
     if not task.can_edit(request.user):
         return HttpResponseForbidden()
     if request.method == "POST":
+        before = {"title": task.title, "priority": task.get_priority_display(),
+                 "status": task.get_status_display(), "due_date": task.due_date}
         form = TaskForm(request.POST, instance=task, user=request.user)
         if form.is_valid():
             previous_owner_id = task.owner_id
@@ -157,6 +183,7 @@ def edit(request, pk):
                 updated.mark_completed()
             else:
                 updated.sync_group_status()
+            _log_edit_diff(updated, request.user, before, previous_owner_id)
             if updated.owner_id != previous_owner_id and updated.owner != request.user:
                 emails.notify_assignment(updated)
                 push(updated.owner, Notification.Kind.ASIGNADA,
@@ -193,6 +220,7 @@ def set_status(request, pk, status):
         task.completed_at = None
         task.save()
         task.sync_group_status()
+    log_task_action(task, request.user, f"Cambió estado a {task.get_status_display()}")
     return render(request, "tasks/partials/board_columns.html",
                  _board_context(request.user, request.GET.get("tag")))
 
@@ -204,6 +232,7 @@ def delete(request, pk):
         return HttpResponseForbidden()
     if request.method == "POST":
         task.soft_delete()  # va a la papelera, no se borra de una vez
+        log_task_action(task, request.user, "Eliminó la tarea (papelera)")
     return render(request, "tasks/partials/board_columns.html",
                  _board_context(request.user, request.GET.get("tag")))
 
@@ -223,6 +252,7 @@ def restore(request, pk):
     task = get_object_or_404(Task.all_objects, pk=pk, owner=request.user, deleted_at__isnull=False)
     if request.method == "POST":
         task.restore()
+        log_task_action(task, request.user, "Restauró la tarea desde la papelera")
         messages.success(request, f'"{task.title}" restaurada.')
     return redirect("tasks:trash")
 
@@ -261,6 +291,7 @@ def detail(request, pk):
         "subitems": task.subitems.all(),
         "can_edit": task.can_edit(request.user),
         "max_upload_mb": settings.MAX_UPLOAD_SIZE_MB,
+        "audit_logs": task.audit_logs.select_related("actor")[:30],
     })
 
 
