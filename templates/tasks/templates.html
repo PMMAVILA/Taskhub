@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Plantillas de tareas — MDY TaskHub{% endblock %}
+{% block content %}
+<h2 class="text-2xl font-bold text-slate-800 mb-2">📋 Plantillas de tareas</h2>
+<p class="text-sm text-slate-500 mb-6">Crea un set reutilizable (ej. "Cierre de mes") y aplícalo con un clic desde tu tablero.</p>
+
+{% if messages %}
+<div class="mb-4 space-y-2 max-w-2xl">
+  {% for m in messages %}
+  <p class="text-sm rounded-lg px-4 py-2 bg-emerald-50 text-emerald-700">{{ m }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-4xl">
+  <div class="space-y-3">
+    {% for t in items %}
+    <div class="bg-white rounded-xl shadow p-4">
+      <div class="flex justify-between items-start gap-2">
+        <div>
+          <p class="font-medium text-slate-800">{{ t.name }}</p>
+          <p class="text-xs text-slate-400">{{ t.get_priority_display }} · creada por {{ t.created_by.get_full_name|default:t.created_by.username }}</p>
+        </div>
+        {% if t.created_by_id == user.pk or user.is_staff %}
+        <form method="post" action="{% url 'tasks:template_delete' t.pk %}"
+              onsubmit="return confirm('¿Eliminar esta plantilla?')">{% csrf_token %}
+          <button class="text-xs text-red-500 hover:text-red-700">✕</button>
+        </form>
+        {% endif %}
+      </div>
+      {% if t.items.all %}
+      <ul class="text-xs text-slate-500 mt-2 list-disc ml-4">
+        {% for item in t.items.all %}<li>{{ item.text }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    {% empty %}
+    <p class="text-slate-400">Sin plantillas todavía.</p>
+    {% endfor %}
+  </div>
+
+  <div class="bg-white rounded-xl shadow p-5 h-fit">
+    <h3 class="font-semibold text-slate-700 mb-3">+ Nueva plantilla</h3>
+    <form method="post" class="space-y-3 text-sm">
+      {% csrf_token %}
+      {% for field in form %}
+      <div>
+        <label class="block text-xs font-medium text-slate-600 mb-0.5">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<p class="text-xs text-red-600 mt-1">{{ field.errors.0 }}</p>{% endif %}
+      </div>
+      {% endfor %}
+      <button class="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg py-2">Guardar plantilla</button>
+    </form>
+  </div>
+</div>
+<style>
+  form input, form select, form textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.4rem 0.6rem; }
+</style>
+{% endblock %}

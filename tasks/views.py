@@ -12,8 +12,8 @@ from django.utils import timezone
 
 from notifications.models import Notification, push
 from . import emails
-from .forms import TaskForm
-from .models import Tag, Task, TaskAttachment, TaskComment, TaskGroup, TaskSubitem
+from .forms import TaskForm, TaskTemplateForm
+from .models import Tag, Task, TaskAttachment, TaskComment, TaskGroup, TaskSubitem, TaskTemplate
 
 MENTION_RE = re.compile(r"@(\w+)")
 
@@ -62,7 +62,53 @@ def _board_context(user, tag_id=None):
 def board(request):
     context = _board_context(request.user, request.GET.get("tag"))
     context["all_tags"] = Tag.objects.filter(tasks__owner=request.user).distinct()
+    context["templates"] = TaskTemplate.objects.all()
     return render(request, "tasks/board.html", context)
+
+
+@login_required
+def templates(request):
+    """Gestión de plantillas de tareas: cualquiera puede usarlas, solo su
+    creador (o staff) puede borrarlas."""
+    if request.method == "POST":
+        form = TaskTemplateForm(request.POST)
+        if form.is_valid():
+            template = form.save(commit=False)
+            template.created_by = request.user
+            template.save()
+            for line in form.cleaned_data["items_text"].splitlines():
+                line = line.strip()
+                if line:
+                    template.items.create(text=line[:300], order=template.items.count())
+            messages.success(request, f'Plantilla "{template.name}" creada.')
+            return redirect("tasks:templates")
+    else:
+        form = TaskTemplateForm()
+    items = TaskTemplate.objects.select_related("created_by").prefetch_related("items")
+    return render(request, "tasks/templates.html", {"form": form, "items": items})
+
+
+@login_required
+def template_delete(request, pk):
+    template = get_object_or_404(TaskTemplate, pk=pk)
+    if template.created_by_id != request.user.pk and not request.user.is_staff:
+        return HttpResponseForbidden()
+    if request.method == "POST":
+        template.delete()
+        messages.success(request, "Plantilla eliminada.")
+    return redirect("tasks:templates")
+
+
+@login_required
+def template_apply(request, pk):
+    """Crea una tarea (con su checklist) a partir de la plantilla, para el
+    usuario actual."""
+    template = get_object_or_404(TaskTemplate, pk=pk)
+    if request.method == "POST":
+        task = template.apply(owner=request.user, assigned_by=request.user)
+        messages.success(request, f'Tarea "{task.title}" creada desde la plantilla.')
+        return redirect("tasks:detail", pk=task.pk)
+    return redirect("tasks:board")
 
 
 @login_required

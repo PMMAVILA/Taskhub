@@ -1,11 +1,15 @@
+from datetime import datetime
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
-from django.http import FileResponse, HttpResponseForbidden
+from django.http import FileResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from agenda.models import CalendarEvent
+from agenda.services import common_free_ranges
 from integrations import services as integ_services
 from integrations.models import GoogleAccount, NotionIntegration
 from notifications.models import Notification, push
@@ -21,6 +25,28 @@ def _google_account_for(meeting, internal_attendees):
     if account:
         return account
     return GoogleAccount.objects.filter(owner__in=internal_attendees).first()
+
+
+@login_required
+def common_schedule(request):
+    """Cruza los rangos libres del organizador + asistentes elegidos para
+    una fecha, y devuelve los huecos donde todos están disponibles."""
+    date_str = request.GET.get("fecha", "")
+    attendee_ids = [i for i in request.GET.get("attendees", "").split(",") if i.isdigit()]
+    try:
+        day = datetime.strptime(date_str, "%Y-%m-%d").date()
+    except ValueError:
+        return JsonResponse({"slots": []})
+    visible_ids = set(request.user.profile.visible_users().values_list("pk", flat=True))
+    attendees = list(User.objects.filter(pk__in=[i for i in attendee_ids if int(i) in visible_ids]))
+    users = [request.user] + [a for a in attendees if a.pk != request.user.pk]
+    ranges = common_free_ranges(users, day)
+    slots = [{"start": timezone.localtime(s).strftime("%H:%M"),
+             "end": timezone.localtime(e).strftime("%H:%M"),
+             "start_iso": timezone.localtime(s).strftime("%Y-%m-%dT%H:%M"),
+             "end_iso": timezone.localtime(e).strftime("%Y-%m-%dT%H:%M")}
+            for s, e in ranges]
+    return JsonResponse({"slots": slots})
 
 
 @login_required

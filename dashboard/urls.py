@@ -10,4 +10,6 @@ urlpatterns = [
     path("equipo/calendario/", views.team_calendar, name="team_calendar"),
     path("buscar/", views.search, name="search"),
     path("reportes/", views.reports, name="reports"),
+    path("reportes/exportar/", views.reports_export, name="reports_export"),
+    path("carga-trabajo/", views.workload, name="workload"),
 ]

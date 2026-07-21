@@ -64,6 +64,28 @@ def day_data(user, day):
            "free_ranges": _free_ranges(day, events)}
 
 
+def common_free_ranges(users, day):
+    """Intersección de los rangos libres de varias personas para un día:
+    los huecos donde TODAS están disponibles a la vez."""
+    users = list(users)
+    if not users:
+        return []
+    common = _free_ranges(day, CalendarEvent.objects.filter(owner=users[0]).filter(
+        start_at__gte=_day_bounds(day)[0], start_at__lt=_day_bounds(day)[1]))
+    for user in users[1:]:
+        start, end = _day_bounds(day)
+        ranges = _free_ranges(day, CalendarEvent.objects.filter(
+            owner=user, start_at__gte=start, start_at__lt=end))
+        merged = []
+        for a_start, a_end in common:
+            for b_start, b_end in ranges:
+                overlap_start, overlap_end = max(a_start, b_start), min(a_end, b_end)
+                if overlap_start < overlap_end:
+                    merged.append((overlap_start, overlap_end))
+        common = merged
+    return common
+
+
 def shift_month(base, months):
     month_index = base.year * 12 + (base.month - 1) + months
     return date(month_index // 12, month_index % 12 + 1, 1)

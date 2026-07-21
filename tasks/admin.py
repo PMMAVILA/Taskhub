@@ -1,6 +1,7 @@
 from django.contrib import admin
 
-from .models import Tag, Task, TaskAttachment, TaskComment, TaskCompletionLog, TaskGroup, TaskSubitem
+from .models import (Tag, Task, TaskAttachment, TaskComment, TaskCompletionLog, TaskGroup,
+                     TaskSubitem, TaskTemplate)
 
 
 @admin.register(Tag)
@@ -41,3 +42,8 @@ class TaskAttachmentAdmin(admin.ModelAdmin):
 @admin.register(TaskSubitem)
 class TaskSubitemAdmin(admin.ModelAdmin):
     list_display = ("task", "text", "done")
+
+
+@admin.register(TaskTemplate)
+class TaskTemplateAdmin(admin.ModelAdmin):
+    list_display = ("name", "priority", "created_by")

@@ -226,6 +226,43 @@ class TaskComment(models.Model):
         verbose_name = "comentario"
 
 
+class TaskTemplate(models.Model):
+    """Plantilla reutilizable: título + prioridad + checklist predefinido,
+    para no recrear el mismo set de tareas cada vez (ej. "Cierre de mes")."""
+    name = models.CharField("nombre", max_length=100)
+    description = models.TextField("descripción", blank=True, default="")
+    priority = models.CharField("prioridad", max_length=10, choices=Task.Priority.choices,
+                                default=Task.Priority.MEDIA)
+    created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name="task_templates")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "plantilla de tarea"
+
+    def __str__(self):
+        return self.name
+
+    def apply(self, owner, assigned_by, due_date=None):
+        """Crea una tarea real (con su checklist) a partir de esta plantilla."""
+        task = Task.objects.create(
+            title=self.name, description=self.description, priority=self.priority,
+            owner=owner, assigned_by=assigned_by,
+            team=getattr(owner.profile, "team", None), due_date=due_date)
+        for i, item in enumerate(self.items.all()):
+            TaskSubitem.objects.create(task=task, text=item.text, order=i)
+        return task
+
+
+class TaskTemplateItem(models.Model):
+    template = models.ForeignKey(TaskTemplate, on_delete=models.CASCADE, related_name="items")
+    text = models.CharField(max_length=300)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order"]
+
+
 class TaskCompletionLog(models.Model):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="completion_logs")
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="completion_logs")

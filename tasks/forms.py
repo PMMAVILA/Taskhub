@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Tag, Task
+from .models import Tag, Task, TaskTemplate
 
 
 class TaskForm(forms.ModelForm):
@@ -53,3 +53,15 @@ class ProposeForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["due_date"].input_formats = ["%Y-%m-%dT%H:%M"]
+
+
+class TaskTemplateForm(forms.ModelForm):
+    items_text = forms.CharField(
+        label="Checklist (un punto por línea)", required=False,
+        widget=forms.Textarea(attrs={"rows": 4, "placeholder": "Paso 1\nPaso 2\nPaso 3"}))
+
+    class Meta:
+        model = TaskTemplate
+        fields = ["name", "description", "priority"]
+        widgets = {"description": forms.Textarea(attrs={"rows": 2})}
+        labels = {"name": "Nombre de la plantilla"}

@@ -3,10 +3,28 @@
 {% block content %}
 <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
   <h2 class="text-2xl font-bold text-slate-800">Tareas diarias</h2>
-  <button hx-get="{% url 'tasks:create' %}" hx-target="#task-modal-body"
-          onclick="document.getElementById('task-modal').classList.remove('hidden')"
-          class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
-    + Nueva tarea</button>
+  <div class="flex gap-2">
+    {% if templates %}
+    <div class="relative" x-data="{open: false}">
+      <button @click="open = !open" type="button"
+              class="bg-white shadow text-slate-700 text-sm font-medium px-4 py-2 rounded-lg hover:bg-slate-50">
+        📋 Usar plantilla</button>
+      <div x-show="open" @click.outside="open = false" x-cloak
+           class="absolute right-0 mt-1 w-56 bg-white rounded-lg shadow-lg border border-slate-100 py-1 z-10">
+        {% for t in templates %}
+        <form method="post" action="{% url 'tasks:template_apply' t.pk %}">{% csrf_token %}
+          <button class="w-full text-left px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">{{ t.name }}</button>
+        </form>
+        {% endfor %}
+        <a href="{% url 'tasks:templates' %}" class="block px-3 py-1.5 text-xs text-indigo-600 border-t border-slate-100 mt-1 pt-1.5">Gestionar plantillas →</a>
+      </div>
+    </div>
+    {% endif %}
+    <button hx-get="{% url 'tasks:create' %}" hx-target="#task-modal-body"
+            onclick="document.getElementById('task-modal').classList.remove('hidden')"
+            class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+      + Nueva tarea</button>
+  </div>
 </div>
 
 {% if all_tags %}

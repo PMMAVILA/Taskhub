@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Carga de trabajo — MDY TaskHub{% endblock %}
+{% block content %}
+<h2 class="text-2xl font-bold text-slate-800 mb-2">⚖️ Carga de trabajo</h2>
+<p class="text-sm text-slate-500 mb-6">Tareas activas (pendientes + en progreso) por persona, para balancear antes de asignar algo nuevo.</p>
+
+<div class="bg-white rounded-xl shadow p-4 mb-6 max-w-3xl">
+  <canvas id="workloadChart" height="120"></canvas>
+</div>
+
+<div class="bg-white rounded-xl shadow overflow-x-auto max-w-3xl">
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="text-left text-xs uppercase tracking-wide text-slate-500 border-b">
+        <th class="px-4 py-3">Colaborador</th>
+        <th class="px-4 py-3 text-center">Carga</th>
+        <th class="px-4 py-3 text-center">Alta</th>
+        <th class="px-4 py-3 text-center">Media</th>
+        <th class="px-4 py-3 text-center">Baja</th>
+        <th class="px-4 py-3 text-center">Vencidas</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for r in rows %}
+      <tr class="{% if r.member == user %}bg-indigo-50/50{% endif %}">
+        <td class="px-4 py-3">
+          <p class="font-medium text-slate-700">{{ r.member.get_full_name|default:r.member.username }}</p>
+          <div class="w-32 h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
+            <div class="h-full {% if r.total >= 8 %}bg-red-500{% elif r.total >= 5 %}bg-amber-500{% else %}bg-emerald-500{% endif %}"
+                 style="width: {% widthratio r.total max_total 100 %}%"></div>
+          </div>
+        </td>
+        <td class="px-4 py-3 text-center font-semibold {% if r.total >= 8 %}text-red-600{% elif r.total >= 5 %}text-amber-600{% else %}text-slate-700{% endif %}">{{ r.total }}</td>
+        <td class="px-4 py-3 text-center text-red-600">{{ r.alta }}</td>
+        <td class="px-4 py-3 text-center text-amber-600">{{ r.media }}</td>
+        <td class="px-4 py-3 text-center text-slate-500">{{ r.baja }}</td>
+        <td class="px-4 py-3 text-center">
+          {% if r.overdue %}<span class="text-red-600 font-semibold">{{ r.overdue }}</span>{% else %}<span class="text-slate-300">0</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="text-xs text-slate-400 mt-3">🟢 hasta 4 activas · 🟠 5-7 · 🔴 8 o más (umbrales orientativos).</p>
+<script>
+  const chartData = {{ chart_data }};
+  new Chart(document.getElementById("workloadChart"), {
+    type: "bar",
+    data: {
+      labels: chartData.labels,
+      datasets: [
+        {label: "Alta", data: chartData.alta, backgroundColor: "#ef4444"},
+        {label: "Media", data: chartData.media, backgroundColor: "#f59e0b"},
+        {label: "Baja", data: chartData.baja, backgroundColor: "#94a3b8"},
+      ],
+    },
+    options: {responsive: true, scales: {x: {stacked: true}, y: {stacked: true, beginAtZero: true}},
+              plugins: {legend: {position: "bottom"}}},
+  });
+</script>
+{% endblock %}

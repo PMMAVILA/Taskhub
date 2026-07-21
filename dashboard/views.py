@@ -1,3 +1,4 @@
+import csv
 import json
 from datetime import timedelta
 
@@ -5,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.models import User
 from django.db.models import Q
-from django.http import HttpResponseForbidden, JsonResponse
+from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
 from django.utils.safestring import mark_safe
@@ -105,12 +106,38 @@ def team_calendar(request):
 
 
 @login_required
-def reports(request):
-    """Productividad semanal del equipo; solo para superiores."""
+def workload(request):
+    """Carga de trabajo activa por persona, para detectar sobrecarga antes
+    de asignar algo nuevo. Solo para superiores."""
     if not request.user.profile.is_superior:
         return HttpResponseForbidden("Solo disponible para superiores.")
 
-    prev_week = request.GET.get("semana") == "anterior"
+    rows = []
+    for member in request.user.profile.visible_users().select_related("profile", "profile__team"):
+        active = Task.objects.filter(owner=member).exclude(
+            status__in=[Task.Status.COMPLETADA, Task.Status.PROPUESTA])
+        rows.append({
+            "member": member,
+            "alta": active.filter(priority=Task.Priority.ALTA).count(),
+            "media": active.filter(priority=Task.Priority.MEDIA).count(),
+            "baja": active.filter(priority=Task.Priority.BAJA).count(),
+            "total": active.count(),
+            "overdue": sum(1 for t in active if t.is_overdue),
+        })
+    rows.sort(key=lambda r: r["total"], reverse=True)
+    max_total = max((r["total"] for r in rows), default=0)
+
+    chart_data = mark_safe(json.dumps({
+        "labels": [r["member"].get_full_name() or r["member"].username for r in rows],
+        "alta": [r["alta"] for r in rows], "media": [r["media"] for r in rows],
+        "baja": [r["baja"] for r in rows],
+    }))
+    return render(request, "dashboard/workload.html", {
+        "rows": rows, "max_total": max_total, "chart_data": chart_data,
+    })
+
+
+def _report_rows(user, prev_week):
     today = timezone.localdate()
     week_start = today - timedelta(days=today.weekday())
     if prev_week:
@@ -118,7 +145,7 @@ def reports(request):
     week_end = week_start + timedelta(days=7)
 
     rows = []
-    for member in request.user.profile.visible_users().select_related("profile", "profile__team"):
+    for member in user.profile.visible_users().select_related("profile", "profile__team"):
         logs = [log for log in TaskCompletionLog.objects.filter(user=member).select_related("task")
                 if week_start <= timezone.localtime(log.completed_at).date() < week_end]
         on_time = sum(1 for log in logs
@@ -135,6 +162,18 @@ def reports(request):
             "streak": rewards_services.current_streak(member),
         })
     rows.sort(key=lambda r: r["points"], reverse=True)
+    return rows, week_start, week_end
+
+
+@login_required
+def reports(request):
+    """Productividad semanal del equipo; solo para superiores."""
+    if not request.user.profile.is_superior:
+        return HttpResponseForbidden("Solo disponible para superiores.")
+
+    prev_week = request.GET.get("semana") == "anterior"
+    today = timezone.localdate()
+    rows, week_start, week_end = _report_rows(request.user, prev_week)
 
     # Tendencia de las últimas 8 semanas (independiente del toggle semana
     # actual/anterior, para tener siempre la misma referencia de contexto)
@@ -163,3 +202,28 @@ def reports(request):
         "week_end": week_end - timedelta(days=1), "prev_week": prev_week,
         "chart_data": chart_data,
     })
+
+
+@login_required
+def reports_export(request):
+    """Descarga el reporte semanal como CSV (se abre directo en Excel)."""
+    if not request.user.profile.is_superior:
+        return HttpResponseForbidden("Solo disponible para superiores.")
+    prev_week = request.GET.get("semana") == "anterior"
+    rows, week_start, week_end = _report_rows(request.user, prev_week)
+
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="reporte_{week_start}.csv"'
+    response.write("﻿")  # BOM: para que Excel detecte UTF-8 y no rompa acentos
+    writer = csv.writer(response)
+    writer.writerow(["Colaborador", "Equipo", "Completadas", "Puntos", "% a tiempo",
+                     "Vencidas ahora", "En progreso", "Racha"])
+    for r in rows:
+        writer.writerow([
+            r["member"].get_full_name() or r["member"].username,
+            r["member"].profile.team.name if r["member"].profile.team else "",
+            r["completed"], r["points"],
+            f'{r["on_time_pct"]}%' if r["on_time_pct"] is not None else "",
+            r["overdue_now"], r["in_progress"], r["streak"],
+        ])
+    return response

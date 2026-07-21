@@ -44,10 +44,20 @@
   </div>
   <div>
     <label class="block text-sm font-medium text-slate-700 mb-1">{{ form.attendees.label }}</label>
-    <div class="border border-slate-300 rounded-lg p-2 max-h-40 overflow-y-auto space-y-1">
+    <div id="attendees-box" class="border border-slate-300 rounded-lg p-2 max-h-40 overflow-y-auto space-y-1">
       {{ form.attendees }}
     </div>
     <p class="text-xs text-slate-400 mt-1">Solo se listan las personas que puedes ver (tu equipo o, si eres superior, toda la organización).</p>
+  </div>
+  <div class="bg-slate-50 rounded-lg p-3">
+    <label class="block text-sm font-medium text-slate-700 mb-1">🔍 Buscar horario común</label>
+    <div class="flex gap-2">
+      <input type="date" id="common-date" class="flex-1 border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+      <button type="button" onclick="findCommonSlots()"
+              class="text-sm px-3 py-1.5 rounded-lg bg-slate-800 text-white hover:bg-slate-900">Buscar</button>
+    </div>
+    <p id="common-status" class="text-xs text-slate-400 mt-1"></p>
+    <div id="common-slots" class="flex flex-wrap gap-1.5 mt-2"></div>
   </div>
   <div>
     <label class="block text-sm font-medium text-slate-700 mb-1">{{ form.external_emails.label }}</label>
@@ -62,10 +72,36 @@
     Agendar reunión</button>
 </form>
 <style>
-  form input[type=text], form input[type=url], form textarea, form input[type=datetime-local] {
+  form input[type=text], form input[type=url], form textarea, form input[type=datetime-local], form input[type=date] {
     width: 100%; border: 1px solid #cbd5e1; border-radius: 0.5rem; padding: 0.4rem 0.6rem;
   }
   form ul { list-style: none; margin: 0; padding: 0; }
   form ul li label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.875rem; padding: 0.15rem 0; }
 </style>
+<script>
+  const COMMON_URL = "{% url 'meetings:common_schedule' %}";
+  async function findCommonSlots() {
+    const date = document.getElementById("common-date").value;
+    const status = document.getElementById("common-status");
+    const box = document.getElementById("common-slots");
+    if (!date) { status.textContent = "Elige primero una fecha."; return; }
+    const attendeeIds = [...document.querySelectorAll("#attendees-box input[type=checkbox]:checked")]
+      .map(el => el.value).join(",");
+    status.textContent = "Buscando…"; box.innerHTML = "";
+    try {
+      const res = await fetch(`${COMMON_URL}?fecha=${date}&attendees=${attendeeIds}`);
+      const data = await res.json();
+      if (!data.slots.length) { status.textContent = "Sin huecos en común ese día dentro del horario laboral."; return; }
+      status.textContent = "Clic en un horario para usarlo (dura 1 hora):";
+      box.innerHTML = data.slots.map(s =>
+        `<button type="button" onclick="useSlot('${date}T${s.start}', '${s.end}')"
+                 class="text-xs px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100">
+           ${s.start}–${s.end}</button>`).join("");
+    } catch (e) { status.textContent = "No se pudo consultar; intenta de nuevo."; }
+  }
+  function useSlot(startIso, endHHMM) {
+    document.getElementById("id_start_at").value = startIso;
+    document.getElementById("id_end_at").value = startIso.split("T")[0] + "T" + endHHMM;
+  }
+</script>
 {% endblock %}
