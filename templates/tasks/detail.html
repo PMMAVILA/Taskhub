@@ -90,10 +90,11 @@
     <p class="text-sm text-slate-400">Sin adjuntos.</p>
     {% endfor %}
   </div>
-  <form method="post" action="{% url 'tasks:attachment_upload' task.pk %}" enctype="multipart/form-data" class="flex gap-2 items-center">
+  <form method="post" action="{% url 'tasks:attachment_upload' task.pk %}" enctype="multipart/form-data"
+        class="flex flex-col sm:flex-row gap-2 sm:items-center">
     {% csrf_token %}
-    <input type="file" name="file" required class="text-sm flex-1">
-    <button class="text-sm px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">Subir</button>
+    <input type="file" name="file" required class="text-sm flex-1 min-w-0">
+    <button class="text-sm px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">Subir</button>
   </form>
   <p class="text-[11px] text-slate-400 mt-1">Máx. {{ max_upload_mb }} MB.</p>
 </div>

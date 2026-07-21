@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>{% block title %}MDY TaskHub{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
   <link rel="apple-touch-icon" href="{% static 'favicon.svg' %}">
@@ -57,21 +57,59 @@
       main { padding: 0 !important; width: 100% !important; }
       body { background: white !important; }
     }
+    /* Layout móvil: el sidebar se convierte en un cajón deslizable */
+    #sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 50;
+      transform: translateX(-100%);
+      transition: transform 0.2s ease-out;
+      padding-top: env(safe-area-inset-top);
+    }
+    #sidebar.open { transform: translateX(0); }
+    @media (min-width: 768px) {
+      #sidebar { position: static; transform: none; padding-top: 0; }
+    }
+    #mobile-topbar { padding-top: env(safe-area-inset-top); }
+    #mobile-bottombar { padding-bottom: env(safe-area-inset-bottom); }
+    html.dark #mobile-topbar, html.dark #mobile-bottombar { background-color: #0f172a; border-color: #334155; }
+    html.dark #mobile-bottombar a, html.dark #mobile-bottombar button { color: #94a3b8; }
+    @media (max-width: 420px) {
+      #notif-popup { left: 1rem; right: 1rem; width: auto; bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+    }
+    @media print { #mobile-topbar, #mobile-bottombar { display: none !important; } }
   </style>
 </head>
 <body class="bg-slate-100 min-h-screen" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+
+{% if user.is_authenticated %}
+<!-- Barra superior móvil -->
+<div id="mobile-topbar" class="md:hidden sticky top-0 z-30 flex items-center gap-3 bg-slate-900 text-white px-3 py-3 no-print">
+  <button onclick="openMobileMenu()" class="p-1 -ml-1" aria-label="Abrir menú">
+    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <span class="font-bold">MDY TaskHub</span>
+</div>
+<!-- Overlay del cajón -->
+<div id="sidebar-overlay" onclick="closeMobileMenu()"
+     class="hidden md:hidden fixed inset-0 bg-black/50 z-40"></div>
+{% endif %}
+
 <div class="flex min-h-screen">
 
   {% if user.is_authenticated %}
-  <!-- Sidebar estilo Slack -->
-  <aside class="w-60 bg-slate-900 text-slate-300 flex flex-col shrink-0">
-    <div class="px-4 py-4 border-b border-slate-700">
-      <h1 class="text-white font-bold text-lg">MDY TaskHub</h1>
-      <p class="text-xs text-slate-400">{{ user.get_full_name|default:user.username }}
-        · {{ user.profile.get_role_display }}</p>
-      {% if user.profile.team %}
-      <p class="text-xs text-slate-500">Equipo: {{ user.profile.team }}</p>
-      {% endif %}
+  <!-- Sidebar estilo Slack (cajón deslizable en móvil, fijo en escritorio) -->
+  <aside id="sidebar" class="w-60 bg-slate-900 text-slate-300 flex flex-col shrink-0">
+    <div class="px-4 py-4 border-b border-slate-700 flex items-start justify-between">
+      <div>
+        <h1 class="text-white font-bold text-lg">MDY TaskHub</h1>
+        <p class="text-xs text-slate-400">{{ user.get_full_name|default:user.username }}
+          · {{ user.profile.get_role_display }}</p>
+        {% if user.profile.team %}
+        <p class="text-xs text-slate-500">Equipo: {{ user.profile.team }}</p>
+        {% endif %}
+      </div>
+      <button onclick="closeMobileMenu()" class="md:hidden text-slate-400 hover:text-white p-1" aria-label="Cerrar menú">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
     </div>
     <div class="px-2 pt-3 flex gap-1">
       <button onclick="openSearchPalette()"
@@ -169,10 +207,45 @@
   </aside>
   {% endif %}
 
-  <main class="flex-1 p-6 overflow-x-auto">
+  <main class="flex-1 p-4 md:p-6 overflow-x-auto {% if user.is_authenticated %}pb-20 md:pb-6{% endif %}">
     {% block content %}{% endblock %}
   </main>
 </div>
+
+{% if user.is_authenticated %}
+<!-- Barra inferior móvil: accesos rápidos tipo app -->
+<nav id="mobile-bottombar" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 flex no-print">
+  <a href="{% url 'dashboard:home' %}" class="flex-1 flex flex-col items-center gap-0.5 py-2 text-slate-500">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+    <span class="text-[10px]">Inicio</span></a>
+  <a href="{% url 'tasks:board' %}" class="flex-1 flex flex-col items-center gap-0.5 py-2 text-slate-500">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    <span class="text-[10px]">Tareas</span></a>
+  <a href="{% url 'agenda:agenda' %}" class="flex-1 flex flex-col items-center gap-0.5 py-2 text-slate-500">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+    <span class="text-[10px]">Agenda</span></a>
+  <a href="{% url 'notifications:center' %}" class="relative flex-1 flex flex-col items-center gap-0.5 py-2 text-slate-500">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+    <span class="text-[10px]">Avisos</span>
+    <span id="badge-notif-mobile" class="absolute top-1 right-6 text-[10px] bg-red-500 text-white rounded-full px-1 {% if not unread_notifications %}hidden{% endif %}">{{ unread_notifications }}</span></a>
+  <button onclick="openSearchPalette()" class="flex-1 flex flex-col items-center gap-0.5 py-2 text-slate-500">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+    <span class="text-[10px]">Buscar</span></button>
+</nav>
+<script>
+  function openMobileMenu() {
+    document.getElementById("sidebar").classList.add("open");
+    document.getElementById("sidebar-overlay").classList.remove("hidden");
+  }
+  function closeMobileMenu() {
+    document.getElementById("sidebar").classList.remove("open");
+    document.getElementById("sidebar-overlay").classList.add("hidden");
+  }
+  document.getElementById("sidebar").addEventListener("click", (e) => {
+    if (e.target.closest("a")) closeMobileMenu();
+  });
+</script>
+{% endif %}
 
 {% if user.is_authenticated %}
 <!-- Paleta de búsqueda global (Ctrl+K) -->
@@ -228,6 +301,7 @@
       palette.classList.contains("hidden") ? openSearchPalette() : closeSearchPalette();
     } else if (e.key === "Escape") {
       closeSearchPalette();
+      closeMobileMenu();
     }
   });
 
@@ -279,6 +353,7 @@
       if (!res.ok) return;
       const data = await res.json();
       updateBadge("badge-notif", data.unread);
+      updateBadge("badge-notif-mobile", data.unread);
       updateBadge("badge-proposals", data.proposals);
       if (!data.popups.length) return;
       const body = document.getElementById("notif-body");
