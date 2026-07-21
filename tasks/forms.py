@@ -1,12 +1,19 @@
 from django import forms
 
+from notifications.reminders import REMINDER_CHOICES
+
 from .models import Tag, Task, TaskTemplate
 
 
 class TaskForm(forms.ModelForm):
+    reminder_minutes = forms.TypedChoiceField(
+        choices=REMINDER_CHOICES, coerce=int, empty_value=None, required=False,
+        label="Recordarme")
+
     class Meta:
         model = Task
-        fields = ["title", "description", "priority", "status", "due_date", "recurrence", "tags"]
+        fields = ["title", "description", "priority", "status", "due_date", "recurrence",
+                  "tags", "reminder_minutes"]
         widgets = {
             "due_date": forms.DateTimeInput(attrs={"type": "datetime-local"},
                                             format="%Y-%m-%dT%H:%M"),

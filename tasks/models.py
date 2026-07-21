@@ -103,6 +103,9 @@ class Task(models.Model):
                                   blank=True, default="")
     deleted_at = models.DateTimeField(null=True, blank=True)
     tags = models.ManyToManyField(Tag, blank=True, related_name="tasks")
+    reminder_minutes = models.IntegerField(
+        "recordarme", null=True, blank=True,
+        help_text="Minutos de anticipación antes de la fecha límite. Vacío = recordatorio estándar.")
 
     objects = TaskManager()
     all_objects = models.Manager()  # incluye las eliminadas (papelera / restaurar)

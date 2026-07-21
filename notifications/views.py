@@ -10,6 +10,7 @@ from django.utils import timezone
 from agenda.models import CalendarEvent
 from tasks.models import Task
 from .models import Notification, PushSubscription, push
+from .reminders import MAX_REMINDER_MINUTES
 from .webpush import web_push_enabled
 
 SERVICE_WORKER_JS = """
@@ -41,25 +42,33 @@ def service_worker(request):
 
 
 def _refresh_time_alerts(user):
-    """Convierte en notificaciones los vencimientos/eventos dentro de la ventana."""
+    """Convierte en notificaciones los vencimientos/eventos dentro de su ventana de
+    anticipación (la estándar del sitio, o la que cada tarea/evento haya elegido)."""
     now = timezone.now()
-    window = timedelta(minutes=getattr(settings, "REMINDER_WINDOW_MINUTES", 60))
+    default_lead = getattr(settings, "REMINDER_WINDOW_MINUTES", 60)
+    max_lookahead = timedelta(minutes=max(default_lead, MAX_REMINDER_MINUTES) + 1)
+
     open_tasks = (Task.objects.filter(owner=user, due_date__isnull=False)
                   .exclude(status__in=[Task.Status.COMPLETADA, Task.Status.PROPUESTA]))
-    for t in open_tasks.filter(due_date__gte=now, due_date__lte=now + window):
-        push(user, Notification.Kind.POR_VENCER,
-             f"Por vencer: {t.title} — {timezone.localtime(t.due_date).strftime('%H:%M')}",
-             ref_id=t.pk, url="/tareas/")
+    for t in open_tasks.filter(due_date__gte=now, due_date__lte=now + max_lookahead):
+        lead = t.reminder_minutes if t.reminder_minutes is not None else default_lead
+        if t.due_date - timedelta(minutes=lead) <= now:
+            push(user, Notification.Kind.POR_VENCER,
+                 f"Por vencer: {t.title} — {timezone.localtime(t.due_date).strftime('%H:%M')}",
+                 ref_id=t.pk, url="/tareas/")
     for t in open_tasks.filter(due_date__lt=now):
         push(user, Notification.Kind.VENCIDA,
              f"Vencida: {t.title} — {timezone.localtime(t.due_date).strftime('%d/%m %H:%M')}",
              ref_id=t.pk, url="/tareas/")
+
     upcoming = CalendarEvent.objects.filter(owner=user, start_at__gte=now,
-                                            start_at__lte=now + window)
+                                            start_at__lte=now + max_lookahead)
     for e in upcoming:
-        push(user, Notification.Kind.EVENTO,
-             f"Evento próximo: {e.title} a las {timezone.localtime(e.start_at).strftime('%H:%M')}",
-             ref_id=e.pk, url="/agenda/")
+        lead = e.reminder_minutes if e.reminder_minutes is not None else default_lead
+        if e.start_at - timedelta(minutes=lead) <= now:
+            push(user, Notification.Kind.EVENTO,
+                 f"Evento próximo: {e.title} a las {timezone.localtime(e.start_at).strftime('%H:%M')}",
+                 ref_id=e.pk, url="/agenda/")
 
 
 @login_required

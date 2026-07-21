@@ -28,6 +28,9 @@ class CalendarEvent(models.Model):
     meeting = models.ForeignKey("meetings.Meeting", on_delete=models.CASCADE,
                                 null=True, blank=True, related_name="events")
     external_uid = models.CharField(max_length=255, blank=True, default="")
+    reminder_minutes = models.IntegerField(
+        "recordarme", null=True, blank=True,
+        help_text="Minutos de anticipación antes del inicio. Vacío = recordatorio estándar.")
 
     class Meta:
         ordering = ["start_at"]
