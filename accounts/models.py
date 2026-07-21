@@ -65,3 +65,28 @@ class Absence(models.Model):
 
     def covers(self, day):
         return self.start_date <= day <= self.end_date
+
+
+MOOD_CHOICES = [
+    (1, "😞 Muy mal"), (2, "😕 Mal"), (3, "😐 Neutral"), (4, "🙂 Bien"), (5, "😄 Muy bien"),
+]
+WORKLOAD_CHOICES = [
+    (1, "🪶 Muy ligera"), (2, "🙂 Ligera"), (3, "⚖️ Normal"), (4, "😰 Pesada"), (5, "🔥 Abrumadora"),
+]
+
+
+class PulseCheckIn(models.Model):
+    """Check-in semanal de pulso de equipo: ánimo + carga percibida."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="pulse_checkins")
+    week_start = models.DateField()
+    mood = models.IntegerField(choices=MOOD_CHOICES)
+    workload = models.IntegerField(choices=WORKLOAD_CHOICES)
+    note = models.CharField(max_length=300, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [("user", "week_start")]
+        ordering = ["-week_start"]
+
+    def __str__(self):
+        return f"{self.user.get_username()} · semana {self.week_start}"

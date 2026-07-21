@@ -59,9 +59,9 @@ CRITICAL_KINDS = {Notification.Kind.VENCIDA, Notification.Kind.ESCALADA,
 
 def push(user, kind, text, ref_id=None, url=""):
     """Crea una notificación. Con ref_id es idempotente (no duplica el aviso
-    del mismo objeto y tipo, p. ej. la misma tarea vencida). Los tipos
-    críticos además se reenvían al webhook de Slack/Teams del usuario, si
-    tiene uno configurado."""
+    del mismo objeto y tipo, p. ej. la misma tarea vencida). Según lo que
+    cada quien haya configurado en su webhook, también se reenvía a
+    Slack/Teams (por defecto, solo los tipos críticos)."""
     if ref_id is not None:
         notif, created = Notification.objects.get_or_create(
             user=user, kind=kind, ref_id=ref_id,
@@ -70,16 +70,19 @@ def push(user, kind, text, ref_id=None, url=""):
         notif = Notification.objects.create(user=user, kind=kind, text=text, url=url)
         created = True
     if created:
-        if kind in CRITICAL_KINDS:
-            _push_to_webhook(user, text)
+        _push_to_webhook(user, kind, text)
         from .webpush import send_web_push
         send_web_push(user, "MDY TaskHub", text, url)
     return notif
 
 
-def _push_to_webhook(user, text):
+def _push_to_webhook(user, kind, text):
     from integrations.models import WebhookConfig
     from integrations import services as integ_services
     config = WebhookConfig.objects.filter(owner=user).first()
-    if config:
+    if not config:
+        return
+    allowed = config.notify_kinds.split(",") if config.notify_kinds else \
+        [k.value for k in CRITICAL_KINDS]
+    if kind in allowed:
         integ_services.send_webhook(config, f"🔔 MDY TaskHub: {text}")

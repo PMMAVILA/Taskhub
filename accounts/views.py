@@ -5,6 +5,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.db.models import Q
 from django.http import HttpResponseForbidden
+from datetime import timedelta
+
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -14,8 +16,8 @@ from notifications.models import Notification, push
 from tasks import emails
 from tasks.forms import ProposeForm
 from tasks.models import Task
-from .forms import AbsenceForm
-from .models import Absence
+from .forms import AbsenceForm, PulseCheckInForm
+from .models import Absence, PulseCheckIn
 from .twofactor import generate_secret, provisioning_uri, qr_svg, verify_code
 
 
@@ -130,6 +132,36 @@ def absence_delete(request, pk):
         absence.delete()
         messages.success(request, "Ausencia eliminada.")
     return redirect("accounts:absences")
+
+
+@login_required
+def pulse(request):
+    """Check-in semanal de pulso de equipo: ánimo + carga percibida. Cada
+    quien llena el suyo una vez por semana; los superiores ven el resumen
+    de su equipo visible."""
+    today = timezone.localdate()
+    week_start = today - timedelta(days=today.weekday())
+    existing = PulseCheckIn.objects.filter(user=request.user, week_start=week_start).first()
+    if request.method == "POST" and not existing:
+        form = PulseCheckInForm(request.POST)
+        if form.is_valid():
+            checkin = form.save(commit=False)
+            checkin.user = request.user
+            checkin.week_start = week_start
+            checkin.save()
+            messages.success(request, "¡Gracias por tu check-in de esta semana!")
+            return redirect("accounts:pulse")
+    else:
+        form = PulseCheckInForm()
+    team_checkins = None
+    if request.user.profile.is_superior:
+        team_checkins = (PulseCheckIn.objects.filter(
+            user__in=request.user.profile.visible_users(), week_start=week_start)
+            .exclude(user=request.user).select_related("user"))
+    return render(request, "accounts/pulse.html", {
+        "form": form, "existing": existing, "week_start": week_start,
+        "team_checkins": team_checkins,
+    })
 
 
 @login_required

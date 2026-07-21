@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Pulso de equipo — MDY TaskHub{% endblock %}
+{% block content %}
+<h2 class="text-2xl font-bold text-slate-800 mb-2">💓 Pulso de equipo</h2>
+<p class="text-sm text-slate-500 mb-6">Un check-in rápido cada semana: cómo te sientes y cómo va tu carga de trabajo.</p>
+
+{% if messages %}
+<div class="space-y-2 max-w-lg mb-4">
+  {% for m in messages %}
+  <p class="text-sm rounded-lg px-4 py-2 bg-emerald-50 text-emerald-700">{{ m }}</p>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="bg-white rounded-xl shadow p-6 max-w-lg">
+  <h3 class="font-semibold text-slate-700 mb-3">Semana del {{ week_start|date:"d/m/Y" }}</h3>
+  {% if existing %}
+  <p class="text-sm text-emerald-600 font-medium mb-2">✓ Ya enviaste tu check-in esta semana.</p>
+  <p class="text-sm text-slate-600">Ánimo: {{ existing.get_mood_display }}</p>
+  <p class="text-sm text-slate-600">Carga: {{ existing.get_workload_display }}</p>
+  {% if existing.note %}<p class="text-sm text-slate-500 mt-1">"{{ existing.note }}"</p>{% endif %}
+  {% else %}
+  <form method="post" class="space-y-3">
+    {% csrf_token %}
+    {% for field in form %}
+    <div>
+      <label class="block text-sm font-medium text-slate-700 mb-1">{{ field.label }}</label>
+      {{ field }}
+      {% if field.errors %}<p class="text-xs text-red-600 mt-1">{{ field.errors.0 }}</p>{% endif %}
+    </div>
+    {% endfor %}
+    <button class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg py-2">
+      Enviar check-in</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if team_checkins is not None %}
+<div class="bg-white rounded-xl shadow p-6 mt-4 max-w-lg">
+  <h3 class="font-semibold text-slate-700 mb-3">Equipo esta semana</h3>
+  <div class="space-y-2">
+    {% for c in team_checkins %}
+    <div class="flex justify-between items-center text-sm border-b border-slate-50 pb-2 last:border-0">
+      <span class="font-medium text-slate-700">{{ c.user.get_full_name|default:c.user.username }}</span>
+      <span class="text-slate-500">{{ c.get_mood_display }} · {{ c.get_workload_display }}</span>
+    </div>
+    {% if c.note %}<p class="text-xs text-slate-400 -mt-1 mb-1">"{{ c.note }}"</p>{% endif %}
+    {% empty %}
+    <p class="text-sm text-slate-400">Nadie de tu equipo ha enviado su check-in esta semana todavía.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

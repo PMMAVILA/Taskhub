@@ -39,6 +39,80 @@
 </div>
 
 <div class="bg-white rounded-xl shadow p-6 mt-4 max-w-2xl">
+  <div class="flex justify-between items-start flex-wrap gap-4">
+    <div>
+      <h3 class="font-semibold text-slate-700 mb-1">⏱ Tiempo trabajado</h3>
+      <p class="text-2xl font-bold text-slate-800" id="time-total">{{ total_time_label }}</p>
+      {% if running_entry %}
+      <p class="text-xs text-emerald-600 mt-1">Corriendo desde <span id="time-since" data-started="{{ running_entry.started_at|date:'c' }}">{{ running_entry.started_at|date:"H:i" }}</span></p>
+      {% endif %}
+    </div>
+    <div class="flex gap-2">
+      {% if running_entry %}
+      <form method="post" action="{% url 'tasks:time_stop' task.pk %}">{% csrf_token %}
+        <button class="text-sm px-3 py-1.5 rounded-lg bg-red-50 text-red-700 hover:bg-red-100">⏸ Detener</button>
+      </form>
+      {% else %}
+      <form method="post" action="{% url 'tasks:time_start' task.pk %}">{% csrf_token %}
+        <button class="text-sm px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100">▶ Iniciar</button>
+      </form>
+      {% endif %}
+      <button type="button" onclick="toggleFocusMode()"
+              class="text-sm px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100">🎯 Modo Enfoque</button>
+    </div>
+  </div>
+  <div id="focus-widget" class="hidden mt-4 pt-4 border-t border-slate-100 text-center">
+    <p id="focus-display" class="text-4xl font-bold text-indigo-600 tabular-nums">25:00</p>
+    <p id="focus-label" class="text-xs text-slate-400 mt-1">Sesión de concentración (25 min)</p>
+    <div class="flex justify-center gap-2 mt-3">
+      <button type="button" onclick="focusStart()" class="text-sm px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Iniciar</button>
+      <button type="button" onclick="focusReset()" class="text-sm px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">Reiniciar</button>
+    </div>
+  </div>
+</div>
+<script>
+  (function() {
+    const el = document.getElementById("time-since");
+    if (el) {
+      const started = new Date(el.dataset.started).getTime();
+      setInterval(() => {
+        const secs = Math.floor((Date.now() - started) / 1000);
+        const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+        el.textContent = (h ? h + "h " : "") + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+      }, 1000);
+    }
+  })();
+  let focusSecondsLeft = 25 * 60, focusOnBreak = false, focusTimer = null;
+  function toggleFocusMode() { document.getElementById("focus-widget").classList.toggle("hidden"); }
+  function focusRender() {
+    const m = Math.floor(focusSecondsLeft / 60), s = focusSecondsLeft % 60;
+    document.getElementById("focus-display").textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+  function focusStart() {
+    if (focusTimer) return;
+    if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+    focusTimer = setInterval(() => {
+      focusSecondsLeft--;
+      if (focusSecondsLeft <= 0) {
+        focusOnBreak = !focusOnBreak;
+        focusSecondsLeft = focusOnBreak ? 5 * 60 : 25 * 60;
+        document.getElementById("focus-label").textContent = focusOnBreak ? "Descanso (5 min)" : "Sesión de concentración (25 min)";
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification("MDY TaskHub", {body: focusOnBreak ? "¡Buen trabajo! Tómate un descanso de 5 min." : "Descanso terminado, de vuelta al enfoque."});
+        }
+      }
+      focusRender();
+    }, 1000);
+  }
+  function focusReset() {
+    clearInterval(focusTimer); focusTimer = null;
+    focusOnBreak = false; focusSecondsLeft = 25 * 60;
+    document.getElementById("focus-label").textContent = "Sesión de concentración (25 min)";
+    focusRender();
+  }
+</script>
+
+<div class="bg-white rounded-xl shadow p-6 mt-4 max-w-2xl">
   <h3 class="font-semibold text-slate-700 mb-3">☑ Checklist</h3>
   {% with progress=task.subitem_progress %}
   {% if progress %}

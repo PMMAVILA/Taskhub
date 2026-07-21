@@ -1,6 +1,7 @@
 from django import forms
 from django.core.validators import URLValidator
 
+from notifications.models import Notification, CRITICAL_KINDS
 from .models import CalendarFeed, NotionIntegration, WebhookConfig
 
 
@@ -30,7 +31,23 @@ class NotionForm(forms.ModelForm):
 
 
 class WebhookForm(forms.ModelForm):
+    notify_kinds = forms.MultipleChoiceField(
+        choices=Notification.Kind.choices, required=False,
+        widget=forms.CheckboxSelectMultiple, label="Avisar por webhook cuando...")
+
     class Meta:
         model = WebhookConfig
-        fields = ["kind", "url"]
+        fields = ["kind", "url", "notify_kinds"]
         widgets = {"url": forms.TextInput(attrs={"placeholder": "https://hooks.slack.com/services/..."})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk:
+            stored = self.instance.notify_kinds.split(",") if self.instance.notify_kinds else \
+                [k.value for k in CRITICAL_KINDS]
+            self.fields["notify_kinds"].initial = stored
+        else:
+            self.fields["notify_kinds"].initial = [k.value for k in CRITICAL_KINDS]
+
+    def clean_notify_kinds(self):
+        return ",".join(self.cleaned_data.get("notify_kinds") or [])

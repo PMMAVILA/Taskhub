@@ -85,6 +85,56 @@ def badges_for(user):
             for (i, n, d), e in zip(BADGES, earned_flags)]
 
 
+def activity_heatmap(user, weeks=18):
+    """Cuadrícula estilo 'contribuciones' de GitHub: tareas completadas por
+    día en las últimas `weeks` semanas, agrupadas lunes–domingo."""
+    today = timezone.localdate()
+    start = today - timedelta(days=weeks * 7 - 1)
+    start -= timedelta(days=start.weekday())
+    counts = {}
+    for log in user_logs(user):
+        d = timezone.localtime(log.completed_at).date()
+        if d >= start:
+            counts[d] = counts.get(d, 0) + 1
+    grid, cursor = [], start
+    for _ in range(weeks):
+        week = [{"date": cursor + timedelta(days=i),
+                 "count": counts.get(cursor + timedelta(days=i), 0),
+                 "future": (cursor + timedelta(days=i)) > today} for i in range(7)]
+        grid.append(week)
+        cursor += timedelta(days=7)
+    return grid
+
+
+def monthly_leaderboard(users, month_start=None, month_end=None):
+    """Ranking del mes (temporada mensual): por defecto, el mes en curso."""
+    today = timezone.localdate()
+    if month_start is None:
+        month_start = today.replace(day=1)
+    if month_end is None:
+        month_end = today + timedelta(days=1)
+    rows = []
+    for u in users:
+        points = count = 0
+        for log in user_logs(u):
+            d = timezone.localtime(log.completed_at).date()
+            if month_start <= d < month_end:
+                points += _log_points(log)
+                count += 1
+        rows.append({"user": u, "points": points, "count": count})
+    rows.sort(key=lambda r: r["points"], reverse=True)
+    return rows
+
+
+def previous_month_mvp(users):
+    """Quién ganó la temporada del mes pasado (para reconocerlo en el actual)."""
+    today = timezone.localdate()
+    this_month_start = today.replace(day=1)
+    last_month_start = (this_month_start - timedelta(days=1)).replace(day=1)
+    rows = monthly_leaderboard(users, last_month_start, this_month_start)
+    return rows[0] if rows and rows[0]["points"] > 0 else None
+
+
 def leaderboard(users):
     """Ranking semanal de puntos para los usuarios visibles."""
     week_start = timezone.localdate() - timedelta(days=timezone.localdate().weekday())

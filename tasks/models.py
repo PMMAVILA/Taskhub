@@ -165,6 +165,12 @@ class Task(models.Model):
         done = self.subitems.filter(done=True).count()
         return {"done": done, "total": total, "pct": round(100 * done / total)}
 
+    def total_time_seconds(self):
+        return sum(e.seconds for e in self.time_entries.all())
+
+    def running_time_entry(self, user):
+        return self.time_entries.filter(user=user, ended_at__isnull=True).first()
+
     def group_mates(self):
         """Dueños de las demás copias de esta tarea conjunta."""
         if not self.group_id:
@@ -289,3 +295,20 @@ class TaskAuditLog(models.Model):
 
 def log_task_action(task, actor, action):
     TaskAuditLog.objects.create(task=task, actor=actor, action=action[:300])
+
+
+class TaskTimeEntry(models.Model):
+    """Cronómetro: un tramo de tiempo trabajado en una tarea. `ended_at` nulo
+    significa que el cronómetro sigue corriendo."""
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="time_entries")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="time_entries")
+    started_at = models.DateTimeField()
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-started_at"]
+
+    @property
+    def seconds(self):
+        end = self.ended_at or timezone.now()
+        return max(0, int((end - self.started_at).total_seconds()))

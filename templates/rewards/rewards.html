@@ -59,4 +59,49 @@
     </ol>
   </div>
 </div>
+
+{% if mvp %}
+<div class="mt-6 bg-gradient-to-r from-amber-400 to-amber-500 rounded-xl shadow p-5 text-white flex items-center gap-3">
+  <span class="text-4xl">👑</span>
+  <div>
+    <p class="text-sm opacity-90">MVP del mes pasado</p>
+    <p class="text-lg font-bold">{{ mvp.user.get_full_name|default:mvp.user.username }} — {{ mvp.points }} pts</p>
+  </div>
+</div>
+{% endif %}
+
+<div class="bg-white rounded-xl shadow p-5 mt-6">
+  <h3 class="font-semibold text-slate-700 mb-4">Ranking del mes · {{ month_label }}</h3>
+  <ol class="space-y-2">
+    {% for row in monthly_leaderboard %}
+    <li class="flex items-center gap-3 p-2 rounded-lg {% if row.user == user %}bg-indigo-50 ring-1 ring-indigo-200{% endif %}">
+      <span class="w-8 text-center font-bold {% if forloop.counter == 1 %}text-2xl{% else %}text-slate-400{% endif %}">
+        {% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}
+      </span>
+      <div class="flex-1">
+        <p class="text-sm font-medium text-slate-700">{{ row.user.get_full_name|default:row.user.username }}</p>
+        <p class="text-xs text-slate-400">{{ row.count }} tarea{{ row.count|pluralize }} este mes</p>
+      </div>
+      <span class="font-bold text-indigo-600">{{ row.points }} pts</span>
+    </li>
+    {% empty %}
+    <li class="text-sm text-slate-400">Sin datos todavía.</li>
+    {% endfor %}
+  </ol>
+</div>
+
+<div class="bg-white rounded-xl shadow p-5 mt-6 overflow-x-auto">
+  <h3 class="font-semibold text-slate-700 mb-4">Mi actividad</h3>
+  <div class="flex gap-[3px]" style="min-width: max-content">
+    {% for week in heatmap %}
+    <div class="flex flex-col gap-[3px]">
+      {% for day in week %}
+      <div class="w-3 h-3 rounded-sm {% if day.future %}bg-transparent{% elif day.count >= 5 %}bg-emerald-700{% elif day.count >= 3 %}bg-emerald-500{% elif day.count >= 1 %}bg-emerald-300{% else %}bg-slate-100{% endif %}"
+           title="{{ day.date|date:'d/m/Y' }}: {{ day.count }} tarea{{ day.count|pluralize }}"></div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <p class="text-[11px] text-slate-400 mt-2">Tareas completadas por día, últimas {{ heatmap|length }} semanas.</p>
+</div>
 {% endblock %}

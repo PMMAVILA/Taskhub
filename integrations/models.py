@@ -58,6 +58,10 @@ class WebhookConfig(models.Model):
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.SLACK)
     url = models.URLField("URL del webhook", max_length=500)
     last_error = models.CharField(max_length=300, blank=True, default="")
+    notify_kinds = models.CharField(
+        "tipos que disparan el webhook", max_length=200, blank=True, default="",
+        help_text="Vacío = solo las alertas críticas (vencidas, escaladas, propuestas "
+                  "rechazadas, sobrecarga).")
 
     class Meta:
         verbose_name = "webhook"

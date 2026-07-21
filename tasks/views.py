@@ -14,7 +14,7 @@ from notifications.models import Notification, push
 from . import emails
 from .forms import TaskForm, TaskTemplateForm
 from .models import (Tag, Task, TaskAttachment, TaskComment, TaskGroup,
-                     TaskSubitem, TaskTemplate, log_task_action)
+                     TaskSubitem, TaskTemplate, TaskTimeEntry, log_task_action)
 
 MENTION_RE = re.compile(r"@(\w+)")
 
@@ -42,6 +42,14 @@ def _create_joint_copies(request, primary_task, extra_owners):
             push(owner, Notification.Kind.ASIGNADA,
                  f"{me} te asignó (tarea conjunta): {sibling.title}",
                  ref_id=sibling.pk, url="/tareas/")
+
+
+def _format_duration(seconds):
+    hours, rem = divmod(seconds, 3600)
+    minutes = rem // 60
+    if hours:
+        return f"{hours}h {minutes}m"
+    return f"{minutes}m"
 
 
 def _log_edit_diff(task, actor, before, previous_owner_id):
@@ -226,6 +234,32 @@ def set_status(request, pk, status):
 
 
 @login_required
+def time_start(request, pk):
+    task = get_object_or_404(Task, pk=pk)
+    if not _can_view_task(request.user, task):
+        return HttpResponseForbidden()
+    if request.method == "POST":
+        # Solo un cronómetro activo por persona a la vez: cierra cualquier otro.
+        TaskTimeEntry.objects.filter(user=request.user, ended_at__isnull=True).update(
+            ended_at=timezone.now())
+        TaskTimeEntry.objects.create(task=task, user=request.user, started_at=timezone.now())
+    return redirect("tasks:detail", pk=pk)
+
+
+@login_required
+def time_stop(request, pk):
+    task = get_object_or_404(Task, pk=pk)
+    if not _can_view_task(request.user, task):
+        return HttpResponseForbidden()
+    if request.method == "POST":
+        entry = task.running_time_entry(request.user)
+        if entry:
+            entry.ended_at = timezone.now()
+            entry.save(update_fields=["ended_at"])
+    return redirect("tasks:detail", pk=pk)
+
+
+@login_required
 def delete(request, pk):
     task = get_object_or_404(Task, pk=pk)
     if not task.can_edit(request.user):
@@ -292,6 +326,8 @@ def detail(request, pk):
         "can_edit": task.can_edit(request.user),
         "max_upload_mb": settings.MAX_UPLOAD_SIZE_MB,
         "audit_logs": task.audit_logs.select_related("actor")[:30],
+        "total_time_label": _format_duration(task.total_time_seconds()),
+        "running_entry": task.running_time_entry(request.user),
     })
 
 
