@@ -1,4 +1,7 @@
 <div id="board-columns" class="grid grid-cols-1 md:grid-cols-3 gap-4" data-editable="{% if editable %}1{% else %}0{% endif %}">
+  {% if blocked_warning %}
+  <div class="md:col-span-3 text-sm bg-red-50 text-red-700 rounded-lg px-3 py-2">⛔ {{ blocked_warning }}</div>
+  {% endif %}
   <div class="bg-slate-200/60 rounded-xl p-3">
     <h3 class="font-semibold text-slate-700 text-sm uppercase tracking-wide mb-3">
       Prioridad <span class="text-slate-400">({{ priority_tasks|length }})</span></h3>

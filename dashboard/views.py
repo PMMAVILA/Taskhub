@@ -110,8 +110,8 @@ def team_calendar(request):
 def workload(request):
     """Carga de trabajo activa por persona, para detectar sobrecarga antes
     de asignar algo nuevo. Solo para superiores."""
-    if not request.user.profile.is_superior:
-        return HttpResponseForbidden("Solo disponible para superiores.")
+    if not request.user.profile.can_manage_team:
+        return HttpResponseForbidden("Solo disponible para superiores o administradores de equipo.")
 
     rows = []
     for member in request.user.profile.visible_users().select_related("profile", "profile__team"):
@@ -143,8 +143,8 @@ def workload(request):
 
 def audit_log(request):
     """Trazabilidad: últimos cambios en tareas del equipo visible. Solo superiores."""
-    if not request.user.profile.is_superior:
-        return HttpResponseForbidden("Solo disponible para superiores.")
+    if not request.user.profile.can_manage_team:
+        return HttpResponseForbidden("Solo disponible para superiores o administradores de equipo.")
     visible_ids = request.user.profile.visible_users().values_list("pk", flat=True)
     entries = (TaskAuditLog.objects.filter(task__owner_id__in=visible_ids)
               .select_related("task", "actor", "task__owner")[:150])
@@ -182,8 +182,8 @@ def _report_rows(user, prev_week):
 @login_required
 def reports(request):
     """Productividad semanal del equipo; solo para superiores."""
-    if not request.user.profile.is_superior:
-        return HttpResponseForbidden("Solo disponible para superiores.")
+    if not request.user.profile.can_manage_team:
+        return HttpResponseForbidden("Solo disponible para superiores o administradores de equipo.")
 
     prev_week = request.GET.get("semana") == "anterior"
     today = timezone.localdate()
@@ -221,8 +221,8 @@ def reports(request):
 @login_required
 def reports_export(request):
     """Descarga el reporte semanal como CSV (se abre directo en Excel)."""
-    if not request.user.profile.is_superior:
-        return HttpResponseForbidden("Solo disponible para superiores.")
+    if not request.user.profile.can_manage_team:
+        return HttpResponseForbidden("Solo disponible para superiores o administradores de equipo.")
     prev_week = request.GET.get("semana") == "anterior"
     rows, week_start, week_end = _report_rows(request.user, prev_week)
 

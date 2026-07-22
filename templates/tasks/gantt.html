@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Cronograma — MDY TaskHub{% endblock %}
+{% block content %}
+<div class="flex justify-between items-center flex-wrap gap-3 mb-4">
+  <h2 class="text-2xl font-bold text-slate-800">📅 Cronograma</h2>
+  {% if can_manage_team %}
+  <div class="flex gap-2 text-sm">
+    <a href="?scope=mine" class="px-3 py-1.5 rounded-lg {% if scope == 'mine' %}bg-indigo-600 text-white{% else %}bg-slate-100 text-slate-600{% endif %}">Mis tareas</a>
+    <a href="?scope=team" class="px-3 py-1.5 rounded-lg {% if scope == 'team' %}bg-indigo-600 text-white{% else %}bg-slate-100 text-slate-600{% endif %}">Equipo</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if not rows %}
+<p class="text-sm text-slate-400">No hay tareas con fecha límite para mostrar en el cronograma.</p>
+{% else %}
+<div class="bg-white rounded-xl shadow overflow-hidden">
+  <div class="flex">
+    <div class="shrink-0 w-52 border-r border-slate-100">
+      <div class="h-9 border-b border-slate-100"></div>
+      {% for row in rows %}
+      <div class="h-9 border-b border-slate-50 flex items-center px-2">
+        <a href="{% url 'tasks:detail' row.task.pk %}" class="text-xs text-slate-700 hover:text-indigo-600 truncate" title="{{ row.task.title }}">
+          {% if row.blocked %}🔒 {% endif %}{{ row.task.title }}</a>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="overflow-x-auto flex-1">
+      <div style="min-width: {{ total_width_px }}px">
+        <div class="flex border-b border-slate-100">
+          {% for d in days %}
+          <div class="shrink-0 h-9 flex items-center justify-center text-[10px] {% if d.is_today %}bg-indigo-50 text-indigo-600 font-semibold{% else %}text-slate-400{% endif %}"
+               style="width: {{ day_px }}px" title="{{ d.date|date:'d/m/Y' }}">{{ d.date|date:"d" }}</div>
+          {% endfor %}
+        </div>
+        {% for row in rows %}
+        <div class="relative h-9 border-b border-slate-50">
+          <div class="absolute top-1.5 h-6 rounded
+            {% if row.task.status == 'completada' %}bg-emerald-500
+            {% elif row.blocked %}bg-red-400
+            {% elif row.task.priority == 'alta' %}bg-red-500
+            {% elif row.task.priority == 'media' %}bg-amber-500
+            {% else %}bg-slate-400{% endif %}"
+            style="left: {{ row.offset_px }}px; width: {{ row.width_px }}px"
+            title="{{ row.task.title }} — {{ row.task.due_date|date:'d/m/Y' }}"></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+<div class="flex flex-wrap gap-4 mt-3 text-xs text-slate-500">
+  <span><span class="inline-block w-3 h-3 rounded bg-red-500 align-middle"></span> Alta</span>
+  <span><span class="inline-block w-3 h-3 rounded bg-amber-500 align-middle"></span> Media</span>
+  <span><span class="inline-block w-3 h-3 rounded bg-slate-400 align-middle"></span> Baja</span>
+  <span><span class="inline-block w-3 h-3 rounded bg-red-400 align-middle"></span> Bloqueada por dependencias</span>
+  <span><span class="inline-block w-3 h-3 rounded bg-emerald-500 align-middle"></span> Completada</span>
+</div>
+{% endif %}
+{% endblock %}

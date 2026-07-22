@@ -93,6 +93,65 @@ def board(request):
     return render(request, "tasks/board.html", context)
 
 
+GANTT_DAY_PX = 28
+
+
+@login_required
+def gantt(request):
+    """Cronograma: barras por fecha de inicio/límite, con aviso de bloqueo
+    por dependencias sin completar."""
+    can_manage_team = request.user.profile.can_manage_team
+    scope = request.GET.get("scope", "mine")
+    if scope == "team" and can_manage_team:
+        owners = list(request.user.profile.visible_users())
+    else:
+        scope = "mine"
+        owners = [request.user]
+
+    tasks = (Task.objects.filter(owner__in=owners, due_date__isnull=False)
+             .exclude(status=Task.Status.PROPUESTA)
+             .select_related("owner").prefetch_related("depends_on")
+             .order_by("due_date"))
+
+    context = {"rows": [], "days": [], "scope": scope, "can_manage_team": can_manage_team}
+    if not tasks:
+        return render(request, "tasks/gantt.html", context)
+
+    today = timezone.localdate()
+    starts = [(t.start_date or t.due_date.date()) for t in tasks]
+    ends = [t.due_date.date() for t in tasks]
+    range_start = min(starts + [today - timedelta(days=7)])
+    range_end = max(ends + [today + timedelta(days=14)])
+    range_end = min(range_end, range_start + timedelta(days=90))
+    total_days = (range_end - range_start).days + 1
+
+    days, cursor = [], range_start
+    for _ in range(total_days):
+        days.append({"date": cursor, "is_today": cursor == today})
+        cursor += timedelta(days=1)
+
+    rows = []
+    for t in tasks:
+        start = t.start_date or t.due_date.date()
+        end = t.due_date.date()
+        if end < start:
+            start, end = end, start
+        start = max(start, range_start)
+        end = min(end, range_end)
+        offset_days = (start - range_start).days
+        span_days = (end - start).days + 1
+        rows.append({
+            "task": t,
+            "offset_px": offset_days * GANTT_DAY_PX,
+            "width_px": max(span_days * GANTT_DAY_PX, GANTT_DAY_PX),
+            "blocked": t.unmet_dependencies().exists(),
+        })
+
+    context.update({"rows": rows, "days": days, "day_px": GANTT_DAY_PX,
+                    "total_width_px": total_days * GANTT_DAY_PX})
+    return render(request, "tasks/gantt.html", context)
+
+
 @login_required
 def templates(request):
     """Gestión de plantillas de tareas: cualquiera puede usarlas, solo su
@@ -148,6 +207,7 @@ def create(request):
             task.assigned_by = request.user
             task.team = getattr(task.owner.profile, "team", None)
             task.save()
+            form.save_m2m()
             if task.owner == request.user:
                 log_task_action(task, request.user, "Creó la tarea")
             else:
@@ -187,6 +247,7 @@ def edit(request, pk):
             if updated.due_date and updated.due_date > timezone.now():
                 updated.overdue_notified = False  # reprogramada: puede volver a avisar
             updated.save()
+            form.save_m2m()
             if updated.status == Task.Status.COMPLETADA and updated.completed_at is None:
                 updated.mark_completed()
             else:
@@ -221,6 +282,14 @@ def set_status(request, pk, status):
         return HttpResponseForbidden()
     if status not in Task.Status.values:
         return HttpResponseForbidden()
+    context = _board_context(request.user, request.GET.get("tag"))
+    if status in (Task.Status.EN_PROGRESO, Task.Status.COMPLETADA):
+        blockers = task.unmet_dependencies()
+        if blockers.exists():
+            names = ", ".join(b.title for b in blockers)
+            context["blocked_warning"] = (
+                f'"{task.title}" sigue bloqueada: depende de {names}.')
+            return render(request, "tasks/partials/board_columns.html", context)
     if status == Task.Status.COMPLETADA:
         task.mark_completed()
     else:
@@ -229,8 +298,7 @@ def set_status(request, pk, status):
         task.save()
         task.sync_group_status()
     log_task_action(task, request.user, f"Cambió estado a {task.get_status_display()}")
-    return render(request, "tasks/partials/board_columns.html",
-                 _board_context(request.user, request.GET.get("tag")))
+    return render(request, "tasks/partials/board_columns.html", context)
 
 
 @login_required

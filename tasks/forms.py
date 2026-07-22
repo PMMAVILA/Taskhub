@@ -12,15 +12,18 @@ class TaskForm(forms.ModelForm):
 
     class Meta:
         model = Task
-        fields = ["title", "description", "priority", "status", "due_date", "recurrence",
-                  "tags", "reminder_minutes"]
+        fields = ["title", "description", "priority", "status", "start_date", "due_date",
+                  "recurrence", "tags", "reminder_minutes", "depends_on"]
         widgets = {
+            "start_date": forms.DateInput(attrs={"type": "date"}),
             "due_date": forms.DateTimeInput(attrs={"type": "datetime-local"},
                                             format="%Y-%m-%dT%H:%M"),
             "description": forms.Textarea(attrs={"rows": 3}),
             "tags": forms.CheckboxSelectMultiple(),
+            "depends_on": forms.CheckboxSelectMultiple(),
         }
-        labels = {"recurrence": "Repetir", "tags": "Etiquetas"}
+        labels = {"recurrence": "Repetir", "tags": "Etiquetas", "start_date": "Fecha de inicio",
+                 "depends_on": "Depende de (debe completarse primero)"}
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -28,6 +31,14 @@ class TaskForm(forms.ModelForm):
         # El estado "propuesta" no se elige manualmente
         self.fields["status"].choices = [
             (v, l) for v, l in self.fields["status"].choices if v != Task.Status.PROPUESTA]
+        # Las dependencias solo tienen sentido entre tareas del mismo responsable
+        # y ya existentes (una tarea recién creada aún no puede depender de nada).
+        if self.instance.pk:
+            self.fields["depends_on"].queryset = Task.objects.filter(
+                owner_id=self.instance.owner_id).exclude(pk=self.instance.pk)
+        else:
+            self.fields["depends_on"].queryset = Task.objects.none()
+            self.fields["depends_on"].help_text = "Guarda la tarea primero para poder enlazar dependencias."
         # Solo se asigna directo a los reportes directos (superior directo);
         # para el resto existe el flujo de tareas propuestas desde su perfil
         if user is not None:
@@ -45,6 +56,34 @@ class TaskForm(forms.ModelForm):
                     widget=forms.CheckboxSelectMultiple,
                     help_text="Se crea una copia para cada persona marcada; si alguien la "
                              "completa, se completa para todos")
+
+    def clean_depends_on(self):
+        selected = self.cleaned_data.get("depends_on")
+        if self.instance.pk and selected:
+            stack, visited = list(selected), set()
+            while stack:
+                node = stack.pop()
+                if node.pk == self.instance.pk:
+                    raise forms.ValidationError(
+                        "Dependencia circular: una de las tareas elegidas depende "
+                        "(directa o indirectamente) de esta misma tarea.")
+                if node.pk in visited:
+                    continue
+                visited.add(node.pk)
+                stack.extend(node.depends_on.all())
+        return selected
+
+    def clean(self):
+        cleaned = super().clean()
+        status = cleaned.get("status")
+        depends_on = cleaned.get("depends_on")
+        if status in (Task.Status.EN_PROGRESO, Task.Status.COMPLETADA) and depends_on:
+            unmet = [t for t in depends_on if t.status != Task.Status.COMPLETADA]
+            if unmet:
+                names = ", ".join(t.title for t in unmet)
+                raise forms.ValidationError(
+                    f"No puedes avanzar el estado: depende de {names}.")
+        return cleaned
 
 
 class ProposeForm(forms.ModelForm):

@@ -6,6 +6,7 @@ app_name = "tasks"
 
 urlpatterns = [
     path("", views.board, name="board"),
+    path("gantt/", views.gantt, name="gantt"),
     path("nueva/", views.create, name="create"),
     path("papelera/", views.trash, name="trash"),
     path("papelera/<int:pk>/restaurar/", views.restore, name="restore"),

@@ -15,6 +15,7 @@ class Team(models.Model):
 class Profile(models.Model):
     class Role(models.TextChoices):
         COLABORADOR = "colaborador", "Colaborador"
+        ADMIN_EQUIPO = "admin_equipo", "Admin de equipo"
         SUPERIOR = "superior", "Superior"
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
@@ -36,6 +37,12 @@ class Profile(models.Model):
     @property
     def is_superior(self):
         return self.role == self.Role.SUPERIOR
+
+    @property
+    def can_manage_team(self):
+        """Ve reportes/carga de trabajo/auditoría y el pulso de su equipo (sin
+        ser superior de toda la organización)."""
+        return self.role in (self.Role.ADMIN_EQUIPO, self.Role.SUPERIOR)
 
     def visible_users(self):
         """Usuarios cuyas tareas/agenda puede ver este perfil (solo lectura)."""

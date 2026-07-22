@@ -154,7 +154,7 @@ def pulse(request):
     else:
         form = PulseCheckInForm()
     team_checkins = None
-    if request.user.profile.is_superior:
+    if request.user.profile.can_manage_team:
         team_checkins = (PulseCheckIn.objects.filter(
             user__in=request.user.profile.visible_users(), week_start=week_start)
             .exclude(user=request.user).select_related("user"))

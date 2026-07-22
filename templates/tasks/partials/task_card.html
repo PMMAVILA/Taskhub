@@ -29,6 +29,9 @@
   <p class="text-xs mt-2 {% if task.is_overdue %}text-red-600 font-semibold{% else %}text-slate-400{% endif %}">
     📅 {{ task.due_date|date:"d/m H:i" }}{% if task.is_overdue %} · VENCIDA{% endif %}</p>
   {% endif %}
+  {% if task.status != 'completada' %}{% with blockers=task.unmet_dependencies %}{% if blockers %}
+  <p class="text-[10px] text-red-500 mt-1">🔒 Bloqueada por: {% for b in blockers %}{{ b.title }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}{% endwith %}{% endif %}
   {% with progress=task.subitem_progress %}{% if progress %}
   <div class="mt-2">
     <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">

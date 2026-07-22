@@ -31,6 +31,18 @@
   <p class="text-xs text-purple-500 mt-3">👥 Tarea conjunta con
     {% for mate in task.group_mates %}{{ mate.get_full_name|default:mate.username }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
   {% endif %}
+  {% if task.depends_on.all %}
+  <p class="text-xs text-slate-500 mt-3">🔗 Depende de:
+    {% for d in task.depends_on.all %}
+    <a href="{% url 'tasks:detail' d.pk %}" class="{% if d.status != 'completada' %}text-red-500{% else %}text-emerald-600{% endif %} hover:underline">{{ d.title }}</a>{% if not forloop.last %}, {% endif %}
+    {% endfor %}</p>
+  {% endif %}
+  {% if task.blocks.all %}
+  <p class="text-xs text-slate-500 mt-1">⛓ Bloquea a:
+    {% for d in task.blocks.all %}
+    <a href="{% url 'tasks:detail' d.pk %}" class="text-slate-600 hover:underline">{{ d.title }}</a>{% if not forloop.last %}, {% endif %}
+    {% endfor %}</p>
+  {% endif %}
   {% if can_edit %}
   <a href="#" hx-get="{% url 'tasks:edit' task.pk %}?source=detail" hx-target="#task-modal-body"
      onclick="document.getElementById('task-modal').classList.remove('hidden')"

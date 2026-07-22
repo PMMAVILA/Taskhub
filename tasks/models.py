@@ -93,6 +93,9 @@ class Task(models.Model):
     status = models.CharField("estado", max_length=15, choices=Status.choices,
                               default=Status.PENDIENTE)
     due_date = models.DateTimeField("fecha límite", null=True, blank=True)
+    start_date = models.DateField("fecha de inicio", null=True, blank=True)
+    depends_on = models.ManyToManyField("self", symmetrical=False, blank=True,
+                                        related_name="blocks", verbose_name="depende de")
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     overdue_notified = models.BooleanField(default=False)
@@ -170,6 +173,9 @@ class Task(models.Model):
 
     def running_time_entry(self, user):
         return self.time_entries.filter(user=user, ended_at__isnull=True).first()
+
+    def unmet_dependencies(self):
+        return self.depends_on.exclude(status=Task.Status.COMPLETADA)
 
     def group_mates(self):
         """Dueños de las demás copias de esta tarea conjunta."""
