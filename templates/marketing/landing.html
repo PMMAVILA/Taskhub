@@ -1,58 +1,377 @@
-{% extends "base.html" %}
-{% block title %}Taskhub — Gestión de tareas y agenda para tu equipo{% endblock %}
-{% block content %}
-<div class="max-w-5xl mx-auto">
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taskhub — tu equipo, un solo lugar</title>
+<link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+<style>
+:root{
+  --paper:#F8FAFC; --paper-raised:#FFFFFF; --paper-sunk:#F1F5F9;
+  --ink:#1E293B; --ink-soft:#475569; --ink-mute:#94A3B8;
+  --line:#E2E8F0; --line-strong:#CBD5E1;
+  --indigo:#4F46E5; --indigo-dim:#4338CA; --indigo-soft:#EEF2FF; --indigo-ink:#3730A3;
+  --signal:#10B981; --signal-dim:#059669; --signal-soft:#D1FAE5; --signal-ink:#065F46;
+  --amber:#F59E0B; --amber-soft:#FEF3C7; --amber-ink:#92400E;
+  --coral:#EF4444; --coral-soft:#FEE2E2; --coral-ink:#991B1B;
+  --onink:#F1F5F9;
+  --body:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"SFMono-Regular",Consolas,"Cascadia Code","Liberation Mono",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#0F172A; --paper-raised:#1E293B; --paper-sunk:#0F172A;
+    --ink:#F1F5F9; --ink-soft:#CBD5E1; --ink-mute:#64748B;
+    --line:#334155; --line-strong:#475569;
+    --indigo:#6366F1; --indigo-dim:#818CF8; --indigo-soft:rgba(99,102,241,.15); --indigo-ink:#C7D2FE;
+    --signal:#34D399; --signal-dim:#10B981; --signal-soft:rgba(16,185,129,.15); --signal-ink:#6EE7B7;
+    --amber:#FBBF24; --amber-soft:rgba(245,158,11,.15); --amber-ink:#FCD34D;
+    --coral:#F87171; --coral-soft:rgba(239,68,68,.15); --coral-ink:#FCA5A5;
+  }
+}
+*{box-sizing:border-box;}
+body{margin:0; background:var(--paper); font-family:var(--body); color:var(--ink);}
+img{max-width:100%;}
+.wrap{max-width:1160px; margin:0 auto; padding:0 1.5rem;}
+a{color:inherit;}
 
-  <nav class="flex justify-between items-center py-4">
-    <div class="flex items-center gap-2">
-      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-emerald-700 flex items-center justify-center text-white font-extrabold">T</div>
-      <span class="font-bold text-lg text-slate-800">Taskhub</span>
+.nav{position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--line);}
+.nav-in{display:flex; align-items:center; justify-content:space-between; padding:.9rem 1.5rem; max-width:1160px; margin:0 auto;}
+.brand{display:flex; align-items:center; gap:.6rem; font-weight:800; font-size:17px; letter-spacing:-.01em; text-decoration:none; color:var(--ink);}
+.brand .logo{width:28px; height:28px; border-radius:8px; background:linear-gradient(135deg,#10b981,#047857); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; flex-shrink:0;}
+.navlinks{display:flex; gap:1.6rem; align-items:center;}
+.navlinks a{font-size:13.5px; color:var(--ink-soft); text-decoration:none;}
+.navlinks a:hover{color:var(--ink);}
+@media (max-width:720px){ .navlinks a.hide-sm{display:none;} }
+.btn{display:inline-flex; align-items:center; gap:.4rem; font-family:var(--body); font-weight:600; font-size:13.5px; padding:.6rem 1.05rem; border-radius:8px; text-decoration:none; border:1px solid transparent; cursor:pointer;}
+.btn-signal{background:var(--indigo); color:#fff;}
+.btn-signal:hover{background:var(--indigo-dim);}
+.btn-ghost{border-color:var(--line-strong); color:var(--ink);}
+.btn-ghost:hover{background:var(--paper-raised);}
+
+.hero{padding:4.5rem 0 3rem; overflow:hidden;}
+.hero-grid{display:grid; grid-template-columns:1.05fr .95fr; gap:3rem; align-items:center;}
+@media (max-width:900px){ .hero-grid{grid-template-columns:1fr;} }
+.eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--indigo-dim); margin:0 0 1rem; display:flex; align-items:center; gap:.5rem;}
+.eyebrow::before{content:""; width:16px; height:1px; background:var(--indigo-dim);}
+h1.hero-h{font-weight:800; font-size:clamp(34px,5.4vw,56px); line-height:1.06; letter-spacing:-.02em; margin:0 0 1.1rem; text-wrap:balance;}
+h1.hero-h em{font-style:normal; color:var(--indigo-dim);}
+@media (prefers-color-scheme:dark){ h1.hero-h em{color:var(--indigo-dim);} }
+.hero-sub{font-size:17px; line-height:1.65; color:var(--ink-soft); max-width:46ch; margin:0 0 1.8rem;}
+.hero-ctas{display:flex; gap:.8rem; flex-wrap:wrap; margin-bottom:1.4rem;}
+.hero-ctas .btn{padding:.8rem 1.4rem; font-size:14.5px;}
+.hero-note{font-size:12.5px; color:var(--ink-mute); font-family:var(--mono);}
+.fill{background:var(--indigo-soft); color:var(--indigo-ink); padding:.02rem .3rem; border-radius:3px;}
+
+.demo-tag{position:absolute; top:-10px; left:16px; background:var(--indigo); color:#fff; font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:.25rem .55rem; border-radius:5px;}
+.board{position:relative; background:var(--paper-raised); border:1px solid var(--line); border-radius:14px; padding:1.1rem; box-shadow:0 1px 2px rgba(15,23,42,.06);}
+.board-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:.9rem;}
+.board-head .t{font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-mute);}
+.board-dots{display:flex; gap:5px;}
+.board-dots i{width:7px; height:7px; border-radius:50%; background:var(--line-strong); display:block;}
+.cols{display:grid; grid-template-columns:repeat(3,1fr); gap:.7rem;}
+.col-label{font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-mute); margin-bottom:.5rem; display:flex; justify-content:space-between;}
+.card{background:var(--paper-sunk); border:1px solid var(--line); border-radius:8px; padding:.55rem .6rem; margin-bottom:.5rem; font-size:11.5px; color:var(--ink-soft); opacity:0; transform:translateY(14px) rotate(-1.5deg); animation:deal .5s cubic-bezier(.2,.8,.3,1) forwards;}
+.card b{display:block; color:var(--ink); font-weight:600; font-size:12px; margin-bottom:.3rem;}
+.card .tag{display:inline-flex; align-items:center; gap:.3rem; font-family:var(--mono); font-size:9.5px; padding:.1rem .35rem; border-radius:4px;}
+.tag.streak{background:var(--amber-soft); color:var(--amber-ink);}
+.tag.due{background:var(--coral-soft); color:var(--coral-ink);}
+.tag.done{background:var(--signal-soft); color:var(--signal-ink);}
+.c1{animation-delay:.1s;} .c2{animation-delay:.22s;} .c3{animation-delay:.34s;}
+.c4{animation-delay:.18s;} .c5{animation-delay:.3s;}
+.c6{animation-delay:.26s;} .c7{animation-delay:.4s;}
+@keyframes deal{ to{ opacity:1; transform:translateY(0) rotate(0deg);} }
+@media (prefers-reduced-motion: reduce){ .card{animation:none; opacity:1; transform:none;} }
+@media (max-width:520px){ .cols{grid-template-columns:1fr;} }
+
+section{padding:3.2rem 0;}
+.section-tight{padding:2.4rem 0;}
+h2.sec{font-weight:800; font-size:clamp(24px,3.4vw,32px); letter-spacing:-.015em; margin:0 0 .6rem; text-wrap:balance;}
+.sec-lede{font-size:15.5px; color:var(--ink-soft); max-width:56ch; margin:0 0 2rem; line-height:1.65;}
+
+.problem{background:var(--paper-sunk); border-top:1px solid var(--line); border-bottom:1px solid var(--line);}
+.problem-grid{display:grid; grid-template-columns:1fr 1fr; gap:3rem; align-items:start;}
+@media (max-width:840px){ .problem-grid{grid-template-columns:1fr;} }
+.problem p{font-size:15.5px; line-height:1.75; color:var(--ink-soft); max-width:52ch; margin:0 0 1rem;}
+.stat{font-weight:700; font-size:15px; color:var(--ink);}
+.chaos-list{list-style:none; margin:0; padding:0; display:grid; gap:.6rem;}
+.chaos-list li{display:flex; gap:.7rem; align-items:baseline; font-size:14.5px; color:var(--ink-soft); border-bottom:1px solid var(--line); padding-bottom:.6rem;}
+.chaos-list li:last-child{border-bottom:none;}
+.chaos-list .tool{font-family:var(--mono); font-size:11.5px; color:var(--ink-mute); min-width:108px;}
+
+.pillars{display:grid; grid-template-columns:repeat(2,1fr); gap:1.1rem;}
+@media (max-width:760px){ .pillars{grid-template-columns:1fr;} }
+.pillar{background:var(--paper-raised); border:1px solid var(--line); border-radius:12px; padding:1.4rem 1.5rem; display:flex; flex-direction:column; gap:.9rem;}
+.pillar h3{font-weight:700; font-size:18px; margin:0; letter-spacing:-.005em; display:flex; align-items:center; gap:.5rem;}
+.pillar h3 .ic{font-size:20px;}
+.pillar p{font-size:14px; color:var(--ink-soft); line-height:1.6; margin:0;}
+.mini-mock{border:1px solid var(--line); border-radius:8px; padding:.7rem .8rem; background:var(--paper-sunk); font-size:12px;}
+.mini-mock .row{display:flex; align-items:center; gap:.5rem; margin-bottom:.4rem;}
+.mini-mock .row:last-child{margin-bottom:0;}
+.mini-mock .dot{width:7px; height:7px; border-radius:50%; flex-shrink:0;}
+.mini-mock .dot.g{background:var(--indigo);} .mini-mock .dot.a{background:var(--amber);} .mini-mock .dot.c{background:var(--coral);}
+.mini-mock .bar{height:6px; border-radius:3px; background:var(--line-strong); flex:1; position:relative; overflow:hidden;}
+.mini-mock .bar > span{position:absolute; inset:0; background:var(--indigo); border-radius:3px;}
+.mini-mock .flame{font-family:var(--mono); font-size:10.5px; background:var(--amber-soft); color:var(--amber-ink); padding:.1rem .4rem; border-radius:4px;}
+.mini-mock .pill{font-family:var(--mono); font-size:10px; padding:.1rem .35rem; border-radius:10px; background:var(--paper-raised); border:1px solid var(--line); color:var(--ink-mute);}
+.mini-mock .integ{display:flex; gap:.5rem; flex-wrap:wrap;}
+.mini-mock .integ span{font-family:var(--mono); font-size:10.5px; background:var(--paper-raised); border:1px solid var(--line); padding:.2rem .5rem; border-radius:5px; color:var(--ink-soft);}
+
+.inside{background:var(--ink); color:var(--onink); border-radius:16px; padding:2.4rem 2.2rem; position:relative;}
+.inside h2.sec, .inside .sec-lede{color:var(--onink);}
+.inside .sec-lede{color:#94A3B8;}
+.inside-grid{display:grid; grid-template-columns:1.1fr .9fr; gap:1.6rem;}
+@media (max-width:840px){ .inside-grid{grid-template-columns:1fr;} }
+.agenda{background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); border-radius:10px; padding:1rem;}
+.agenda .days{display:grid; grid-template-columns:repeat(5,1fr); gap:.4rem; font-family:var(--mono); font-size:10px; text-transform:uppercase; color:#94A3B8; margin-bottom:.6rem;}
+.agenda .slots{display:grid; grid-template-columns:repeat(5,1fr); gap:.4rem; height:150px;}
+.agenda .slot{background:rgba(255,255,255,.04); border-radius:5px; position:relative;}
+.agenda .ev{position:absolute; left:3px; right:3px; background:var(--indigo); color:#fff; font-size:9.5px; border-radius:4px; padding:.15rem .3rem; font-weight:600; opacity:0; animation:fadein .5s ease forwards;}
+.workload{background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); border-radius:10px; padding:1rem; display:flex; flex-direction:column; gap:.55rem;}
+.workload .wrow{display:grid; grid-template-columns:70px 1fr 34px; gap:.6rem; align-items:center; font-size:11.5px;}
+.workload .wname{color:#CBD5E1; font-family:var(--mono);}
+.workload .wbar{height:10px; border-radius:3px; background:rgba(255,255,255,.08); overflow:hidden; display:flex;}
+.workload .wbar span{transform:scaleX(0); transform-origin:left; animation:grow .6s cubic-bezier(.2,.8,.3,1) forwards;}
+.workload .seg1{background:var(--signal);} .workload .seg2{background:var(--amber);} .workload .seg3{background:var(--coral);}
+.workload .wnum{font-family:var(--mono); color:#94A3B8; text-align:right;}
+@keyframes fadein{ to{ opacity:1; } }
+@keyframes grow{ to{ transform:scaleX(1); } }
+@media (prefers-reduced-motion: reduce){ .agenda .ev, .workload .wbar span{animation:none; opacity:1; transform:none;} }
+
+.pricing-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:1rem;}
+@media (max-width:920px){ .pricing-grid{grid-template-columns:repeat(2,1fr);} }
+@media (max-width:560px){ .pricing-grid{grid-template-columns:1fr;} }
+.pcard{background:var(--paper-raised); border:1px solid var(--line); border-radius:12px; padding:1.3rem 1.2rem; display:flex; flex-direction:column;}
+.pcard.feat{border:2px solid var(--indigo);}
+.pcard h4{font-weight:700; font-size:16px; margin:0 0 .3rem;}
+.pcard .p{font-family:var(--mono); font-size:21px; margin:.2rem 0 .9rem; font-variant-numeric:tabular-nums;}
+.pcard .p small{font-size:11px; color:var(--ink-mute); font-weight:400;}
+.pcard ul{list-style:none; padding:0; margin:0 0 auto; display:grid; gap:.45rem;}
+.pcard li{font-size:12.5px; color:var(--ink-soft); padding-left:1rem; position:relative;}
+.pcard li::before{content:"—"; position:absolute; left:0; color:var(--ink-mute);}
+.badge{display:inline-block; background:var(--indigo-soft); color:var(--indigo-ink); font-family:var(--mono); font-size:10px; letter-spacing:.04em; text-transform:uppercase; padding:.2rem .5rem; border-radius:5px; margin-bottom:.5rem; align-self:flex-start;}
+
+.pilot{background:var(--ink); color:var(--onink); border-radius:16px; padding:3rem 2.2rem; text-align:left;}
+.pilot h2{font-weight:800; font-size:clamp(26px,3.6vw,36px); margin:0 0 .7rem; text-wrap:balance;}
+.pilot p{color:#94A3B8; font-size:15.5px; max-width:52ch; margin:0 0 1.6rem; line-height:1.65;}
+.pilot-ctas{display:flex; gap:.8rem; flex-wrap:wrap;}
+.pilot .btn-ghost{border-color:rgba(255,255,255,.25); color:var(--onink);}
+.pilot .btn-ghost:hover{background:rgba(255,255,255,.06);}
+
+footer{border-top:1px solid var(--line); padding:2rem 0; font-size:12.5px; color:var(--ink-mute);}
+.foot-in{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;}
+footer a{color:var(--ink-soft); text-decoration:none;}
+footer a:hover{color:var(--indigo-dim);}
+.foot-links{display:flex; gap:1.3rem;}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#top"><span class="logo">T</span>Taskhub</a>
+    <div class="navlinks">
+      <a class="hide-sm" href="#producto">Producto</a>
+      <a class="hide-sm" href="#precios">Precios</a>
+      <a class="hide-sm" href="{% url 'login' %}">Iniciar sesión</a>
+      <a href="#piloto" class="btn btn-signal">Habla con nosotros</a>
     </div>
-    <a href="{% url 'login' %}" class="text-sm font-medium px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white">
-      Iniciar sesión</a>
-  </nav>
-
-  <section class="text-center py-16 md:py-24">
-    <h1 class="text-3xl md:text-5xl font-extrabold text-slate-800 leading-tight">
-      Las tareas y la agenda de tu equipo,<br class="hidden md:block"> en un solo lugar.</h1>
-    <p class="text-lg text-slate-500 mt-5 max-w-2xl mx-auto">
-      Tablero estilo Kanban, agenda compartida, reuniones con horario en común, recompensas
-      por productividad y notificaciones en tiempo real — todo integrado, sin saltar entre
-      herramientas.</p>
-    <div class="mt-8 flex justify-center gap-3">
-      <a href="{% url 'login' %}" class="px-6 py-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
-        Entrar a mi cuenta</a>
-      <a href="#funciones" class="px-6 py-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">
-        Ver funciones</a>
-    </div>
-    <p class="text-xs text-slate-400 mt-4">Acceso solo por invitación de tu organización — no hay registro público.</p>
-  </section>
-
-  <section id="funciones" class="py-10">
-    <h2 class="text-2xl font-bold text-slate-800 text-center mb-10">Todo lo que tu equipo necesita</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-      {% for icon, title, desc in features %}
-      <div class="bg-white rounded-xl shadow p-5">
-        <div class="text-2xl mb-2">{{ icon }}</div>
-        <h3 class="font-semibold text-slate-800 mb-1">{{ title }}</h3>
-        <p class="text-sm text-slate-500">{{ desc }}</p>
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-
-  <section class="py-16 text-center">
-    <div class="bg-gradient-to-br from-indigo-600 to-indigo-800 rounded-2xl shadow-lg p-10 text-white">
-      <h2 class="text-2xl font-bold mb-2">¿Tu equipo ya usa Taskhub?</h2>
-      <p class="text-indigo-100 mb-6">Inicia sesión con la cuenta que te dio tu administrador.</p>
-      <a href="{% url 'login' %}" class="inline-block px-6 py-3 rounded-lg bg-white text-indigo-700 font-semibold hover:bg-indigo-50">
-        Iniciar sesión</a>
-    </div>
-  </section>
-
-  <footer class="border-t border-slate-200 py-8 text-center text-xs text-slate-400">
-    <p>© {% now "Y" %} Taskhub. Todos los derechos reservados.</p>
-    <p class="mt-1"><a href="{% url 'terms' %}" class="hover:text-slate-600 hover:underline">Términos y condiciones</a></p>
-  </footer>
+  </div>
 </div>
-{% endblock %}
+
+<div class="wrap" id="top">
+  <section class="hero">
+    <div class="hero-grid">
+      <div>
+        <p class="eyebrow">Gestión de equipos, en español</p>
+        <h1 class="hero-h">Tu equipo ya sabe qué hacer.<br>Que tú también lo <em>sepas</em>.</h1>
+        <p class="hero-sub">Tareas, agenda, reuniones y reconocimiento del equipo en un solo lugar — pensado para cómo trabaja de verdad una pyme, no para un manual de 40 páginas.</p>
+        <div class="hero-ctas">
+          <a href="#piloto" class="btn btn-signal">Ver una demo en vivo</a>
+          <a href="#producto" class="btn btn-ghost">Cómo funciona ↓</a>
+        </div>
+        <p class="hero-note">Piloto gratuito de 60 días para los primeros equipos — cupo limitado.</p>
+      </div>
+      <div class="board" aria-hidden="true">
+        <span class="demo-tag">📋 Demo · tablero</span>
+        <div class="board-head">
+          <span class="t">Tablero — equipo de operaciones</span>
+          <div class="board-dots"><i></i><i></i><i></i></div>
+        </div>
+        <div class="cols">
+          <div>
+            <div class="col-label"><span>Pendiente</span><span>3</span></div>
+            <div class="card c1"><b>Cotización cliente ABC</b><span class="tag due">vence hoy</span></div>
+            <div class="card c2"><b>Actualizar inventario</b><span class="tag">rutina</span></div>
+            <div class="card c3"><b>Llamar proveedor de envíos</b></div>
+          </div>
+          <div>
+            <div class="col-label"><span>En progreso</span><span>2</span></div>
+            <div class="card c4"><b>Reporte semanal</b><span class="tag streak">racha 6 días</span></div>
+            <div class="card c5"><b>Preparar reunión de equipo</b></div>
+          </div>
+          <div>
+            <div class="col-label"><span>Completada</span><span>2</span></div>
+            <div class="card c6"><b>Factura #0219</b><span class="tag done">a tiempo</span></div>
+            <div class="card c7"><b>Publicar vacante</b><span class="tag done">+15 pts</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="problem" id="producto">
+  <div class="wrap">
+    <div class="problem-grid">
+      <div>
+        <h2 class="sec">Ya tienes una herramienta de gestión. Se llama chat grupal.</h2>
+        <p>Y funciona, hasta que alguien pregunta "¿en qué va la propuesta del cliente ABC?" y nadie sabe con certeza. No es falta de esfuerzo del equipo — es que nada de lo que usan hoy fue diseñado para dar esa respuesta.</p>
+        <p>Taskhub no compite por reemplazar todo de golpe. Reemplaza la parte que sí se puede medir: qué se prometió, quién lo tiene, y si va a tiempo.</p>
+        <p class="stat">Construido con más de 40 funciones ya en uso — no es una maqueta, es lo que usamos todos los días con nuestro propio equipo.</p>
+      </div>
+      <ul class="chaos-list">
+        <li><span class="tool">Coordinación</span> Un chat de equipo con 200 mensajes sin leer</li>
+        <li><span class="tool">Seguimiento</span> Una hoja de cálculo que solo entiende quien la hizo</li>
+        <li><span class="tool">Agenda</span> Un calendario que nadie más ve</li>
+        <li><span class="tool">Reconocimiento</span> Ninguno — nadie se entera de quién cumple</li>
+        <li><span class="tool">Reportes</span> Se arman a mano, una vez al mes, tarde</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <section>
+    <h2 class="sec">Cuatro cosas que hace distinto</h2>
+    <p class="sec-lede">No es "otro gestor de tareas". Es lo que reemplaza tu combinación actual de herramientas, más algo que ninguna de ellas trae de fábrica.</p>
+    <div class="pillars">
+      <div class="pillar">
+        <h3><span class="ic">📋</span>Todo en un lugar</h3>
+        <p>Tablero kanban, agenda compartida y reuniones con videollamada automática. Deja de pagar por separado un tablero de tareas, un calendario de reuniones y un chat de equipo que nadie revisa.</p>
+        <div class="mini-mock">
+          <div class="row"><span class="dot g"></span><span>Cotización cliente ABC</span><span class="pill" style="margin-left:auto">hoy 15:00</span></div>
+          <div class="row"><span class="dot a"></span><span>Reunión de seguimiento</span><span class="pill" style="margin-left:auto">Videollamada</span></div>
+        </div>
+      </div>
+      <div class="pillar">
+        <h3><span class="ic">🏆</span>Reconocimiento que no es un cheque de RRHH</h3>
+        <p>Puntos, rachas y ligas mensuales calculados de lo que el equipo ya hace: cumplir tareas a tiempo. Nadie llena un formulario para que cuente.</p>
+        <div class="mini-mock">
+          <div class="row"><span class="flame">🔥 racha · 6 días</span><span class="pill" style="margin-left:auto">👑 MVP del mes: Paulo</span></div>
+          <div class="row"><span class="dot g"></span><span>+15 pts por cumplir a tiempo</span></div>
+        </div>
+      </div>
+      <div class="pillar">
+        <h3><span class="ic">📊</span>Ves el riesgo antes de que sea un problema</h3>
+        <p>Alerta automática si alguien tiene demasiadas tareas encima o una racha en peligro. El pulso semanal de ánimo y carga llega directo al superior — no se pierde en una encuesta que nadie contesta.</p>
+        <div class="mini-mock">
+          <div class="row"><span>María</span><div class="bar"><span style="width:85%; background:var(--coral)"></span></div><span class="pill">8 tareas</span></div>
+          <div class="row"><span>Paulo</span><div class="bar"><span style="width:45%"></span></div><span class="pill">3 tareas</span></div>
+        </div>
+      </div>
+      <div class="pillar">
+        <h3><span class="ic">🔗</span>Se conecta con lo que ya usas</h3>
+        <p>Avisos a tu chat de equipo, sincronización con tu calendario y exportes a hoja de cálculo. No hay que convencer a nadie de abandonar todo de un día para otro.</p>
+        <div class="mini-mock integ">
+          <span>💬 Chat de equipo</span><span>📅 Calendario</span><span>📄 Documentos</span><span>📊 Exportes CSV</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="inside">
+      <span class="demo-tag">📅 Demo · agenda y carga de trabajo</span>
+      <h2 class="sec">Cómo se ve por dentro</h2>
+      <p class="sec-lede">Sin capturas de stock — así se ven la agenda de equipo y el análisis de carga de trabajo reales.</p>
+      <div class="inside-grid">
+        <div class="agenda">
+          <div class="days"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span></div>
+          <div class="slots">
+            <div class="slot"><div class="ev" style="top:10%; height:22%; animation-delay:.1s">Cliente ABC</div></div>
+            <div class="slot"><div class="ev" style="top:40%; height:16%; animation-delay:.2s">Equipo</div></div>
+            <div class="slot"><div class="ev" style="top:20%; height:30%; animation-delay:.3s">Proveedor</div></div>
+            <div class="slot"><div class="ev" style="top:55%; height:18%; animation-delay:.4s">Reporte</div></div>
+            <div class="slot"><div class="ev" style="top:15%; height:20%; animation-delay:.5s">Cierre semana</div></div>
+          </div>
+        </div>
+        <div class="workload">
+          <div class="wrow"><span class="wname">María</span><div class="wbar"><span class="seg1" style="width:40%; animation-delay:.1s"></span><span class="seg2" style="width:30%; animation-delay:.15s"></span><span class="seg3" style="width:30%; animation-delay:.2s"></span></div><span class="wnum">8</span></div>
+          <div class="wrow"><span class="wname">Paulo</span><div class="wbar"><span class="seg1" style="width:60%; animation-delay:.15s"></span><span class="seg2" style="width:25%; animation-delay:.2s"></span></div><span class="wnum">3</span></div>
+          <div class="wrow"><span class="wname">Jorge</span><div class="wbar"><span class="seg1" style="width:35%; animation-delay:.2s"></span><span class="seg2" style="width:35%; animation-delay:.25s"></span><span class="seg3" style="width:30%; animation-delay:.3s"></span></div><span class="wnum">6</span></div>
+          <div class="wrow"><span class="wname">Ana</span><div class="wbar"><span class="seg1" style="width:70%; animation-delay:.25s"></span><span class="seg2" style="width:15%; animation-delay:.3s"></span></div><span class="wnum">2</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="precios">
+    <h2 class="sec">Precios simples, por equipo</h2>
+    <p class="sec-lede">Tarifa plana, no por usuario — para que no tengas que hacer cuentas cada vez que alguien se une al equipo.</p>
+    <div class="pricing-grid">
+      <div class="pcard">
+        <h4>Piloto fundador</h4>
+        <div class="p">Gratis <small>/ 60 días</small></div>
+        <ul>
+          <li>Hasta 8 usuarios</li>
+          <li>Producto completo</li>
+          <li>A cambio de tu feedback</li>
+        </ul>
+      </div>
+      <div class="pcard">
+        <h4>Equipo</h4>
+        <div class="p">US$29 <small>/ mes</small></div>
+        <ul>
+          <li>Hasta 15 usuarios</li>
+          <li>Soporte por correo</li>
+          <li>Todas las integraciones</li>
+        </ul>
+      </div>
+      <div class="pcard feat">
+        <span class="badge">Más elegido</span>
+        <h4>Negocio</h4>
+        <div class="p">US$79 <small>/ mes</small></div>
+        <ul>
+          <li>Hasta 40 usuarios</li>
+          <li>Dominio propio</li>
+          <li>Soporte prioritario</li>
+        </ul>
+      </div>
+      <div class="pcard">
+        <h4>A medida</h4>
+        <div class="p">Cotización</div>
+        <ul>
+          <li>40+ usuarios</li>
+          <li>Instancia dedicada</li>
+          <li>Integraciones a medida</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="piloto">
+    <div class="pilot">
+      <h2>Sé uno de los primeros equipos en usarlo</h2>
+      <p>Buscamos 2-3 equipos para el piloto fundador: 60 días gratis, producto completo, a cambio de dos llamadas cortas de feedback. Después de eso, decides si te quedas.</p>
+      <div class="pilot-ctas">
+        <a href="mailto:[correo@tudominio.com]" class="btn btn-signal">Escríbenos: <span class="fill">[correo]</span></a>
+        <a href="tel:[+51XXXXXXXXX]" class="btn btn-ghost">Llámanos: <span class="fill">[teléfono]</span></a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap foot-in">
+    <span>Taskhub — <span class="fill">[razón social]</span></span>
+    <div class="foot-links">
+      <a href="#producto">Producto</a>
+      <a href="#precios">Precios</a>
+      <a href="{% url 'terms' %}">Términos y privacidad</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

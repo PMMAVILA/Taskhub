@@ -1,91 +1,251 @@
-{% extends "base.html" %}
-{% block title %}Términos y condiciones — Taskhub{% endblock %}
-{% block content %}
-<div class="max-w-3xl mx-auto py-8">
-  <a href="{% url 'dashboard:home' %}" class="text-sm text-indigo-600 hover:underline">← Volver</a>
-  <div class="bg-white rounded-xl shadow p-6 sm:p-8 mt-4">
-    <h1 class="text-2xl font-bold text-slate-800 mb-1">Términos y condiciones de uso</h1>
-    <p class="text-xs text-slate-400 mb-6">Última actualización: {% now "d/m/Y" %}</p>
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Términos y privacidad — Taskhub</title>
+<link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+<style>
+:root{
+  --paper:#F3F4EF; --paper-raised:#FFFFFF;
+  --ink:#1C2420; --ink-soft:#4B564E; --ink-mute:#7C8680;
+  --line:#D8DCD2;
+  --accent:#1F6F4E; --accent-soft:#E4EFE7; --accent-ink:#0F3D2B;
+  --gold:#A8792B; --gold-soft:#F3E9D6; --gold-ink:#5E4114;
+  --serif:"Iowan Old Style","Palatino Linotype","Book Antiqua",Georgia,serif;
+  --sans:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --mono:"SFMono-Regular",Consolas,"Cascadia Code","Liberation Mono",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#14181B; --paper-raised:#1B211D;
+    --ink:#EDEFE9; --ink-soft:#B7C0B8; --ink-mute:#7E8880;
+    --line:#2B322D;
+    --accent:#57B98B; --accent-soft:#1E3A2C; --accent-ink:#BFE8D3;
+    --gold:#D9A855; --gold-soft:#3A2E17; --gold-ink:#EED8AC;
+  }
+}
+*{box-sizing:border-box;}
+body{margin:0; background:var(--paper);}
+.doc{font-family:var(--sans); color:var(--ink); max-width:760px; margin:0 auto; padding:2.5rem 1.5rem 6rem;}
+.back{font-family:var(--sans); font-size:13px; color:var(--accent); text-decoration:none;}
+.eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:.09em; text-transform:uppercase; color:var(--accent); margin:1.5rem 0 .6rem;}
+h1{font-family:var(--serif); font-weight:600; font-size:clamp(26px,4vw,36px); line-height:1.2; margin:0 0 .5rem; text-wrap:balance;}
+.sub{color:var(--ink-soft); font-size:15.5px; margin:0 0 2rem; max-width:60ch;}
 
-    <div class="prose prose-sm max-w-none text-slate-700 space-y-5 text-sm leading-relaxed">
-      <p>Estos Términos y condiciones ("Términos") regulan el acceso y uso de Taskhub
-        (la "Plataforma"), una herramienta interna de gestión de tareas, agenda y
-        colaboración de equipo. Al iniciar sesión y usar la Plataforma, aceptas estos
-        Términos en representación tuya y, en su caso, de la organización que te dio
-        acceso.</p>
+.callout{background:var(--gold-soft); border:1px solid var(--line); border-left:3px solid var(--gold); border-radius:6px; padding:1.1rem 1.3rem; margin:0 0 2.5rem;}
+.callout p{margin:0 0 .6rem; font-size:14.5px; color:var(--gold-ink);}
+.callout p:last-child{margin-bottom:0;}
+.callout-label{font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--gold-ink); margin:0 0 .5rem; font-weight:600;}
+.callout code{font-family:var(--mono); background:var(--paper-raised); padding:.1rem .35rem; border-radius:3px; font-size:13px;}
 
-      <div>
-        <h2 class="font-semibold text-slate-800 mb-1">1. Acceso a la Plataforma</h2>
-        <p>El acceso es exclusivamente por invitación: las cuentas son creadas y
-          administradas por el equipo administrador de tu organización. No existe
-          registro público. Eres responsable de mantener la confidencialidad de tu
-          contraseña y, si la activas, de tu segunda verificación (2FA), así como de
-          toda actividad realizada desde tu cuenta.</p>
-      </div>
+.doctabs{display:flex; gap:.5rem; margin-bottom:2.5rem; border-bottom:1px solid var(--line); padding-bottom:0;}
+.doctabs a{font-family:var(--mono); font-size:12.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-mute); text-decoration:none; padding:.6rem .2rem; border-bottom:2px solid transparent; margin-right:1rem;}
+.doctabs a:hover{color:var(--accent);}
 
-      <div>
-        <h2 class="font-semibold text-slate-800 mb-1">2. Uso permitido</h2>
-        <p>La Plataforma debe usarse únicamente para fines de trabajo legítimos dentro
-          de tu organización: gestión de tareas, agenda, reuniones y comunicación
-          relacionada. No está permitido usarla para subir contenido ilegal, difamatorio,
-          malicioso, ni para intentar acceder a cuentas, datos o áreas de la Plataforma
-          que no te correspondan.</p>
-      </div>
+.docpart{margin-bottom:4rem;}
+.docpart > h2{font-family:var(--serif); font-weight:600; font-size:22px; margin:0 0 .3rem; padding-top:.5rem;}
+.doc-meta{font-family:var(--mono); font-size:12px; color:var(--ink-mute); margin:0 0 2rem;}
 
-      <div>
-        <h2 class="font-semibold text-slate-800 mb-1">3. Datos e integraciones</h2>
-        <p>La Plataforma almacena la información que ingresas (tareas, comentarios,
-          eventos de agenda, archivos adjuntos, registros de tiempo, entre otros) para
-          prestar el servicio a tu organización. Si conectas integraciones opcionales
-          (Google Calendar, Microsoft Teams, Slack, Notion), cierta información se
-          comparte con esos proveedores según su propia configuración y políticas; puedes
-          desconectarlas en cualquier momento desde Integraciones.</p>
-      </div>
+.clause{margin-bottom:1.9rem; scroll-margin-top:1.5rem;}
+.clause h3{font-family:var(--serif); font-weight:600; font-size:16.5px; margin:0 0 .55rem; display:flex; gap:.6rem; align-items:baseline;}
+.clause h3 .n{font-family:var(--mono); font-size:13px; color:var(--accent); font-weight:500;}
+.clause p{font-size:15px; color:var(--ink-soft); line-height:1.7; margin:0 0 .8rem; max-width:64ch;}
+.clause p:last-child{margin-bottom:0;}
+.clause ul{margin:0 0 .8rem; padding-left:1.2rem;}
+.clause li{font-size:15px; color:var(--ink-soft); line-height:1.65; margin-bottom:.4rem; max-width:60ch;}
+.fill{font-family:var(--mono); background:var(--accent-soft); color:var(--accent-ink); padding:.05rem .35rem; border-radius:3px; font-size:.92em;}
 
-      <div>
-        <h2 class="font-semibold text-slate-800 mb-1">4. Disponibilidad del servicio</h2>
-        <p>La Plataforma se ofrece "tal cual" ("as is"), sin garantía de disponibilidad
-          ininterrumpida. Puede haber mantenimientos, actualizaciones o interrupciones
-          no planeadas. No garantizamos que el servicio esté libre de errores en todo
-          momento.</p>
-      </div>
+hr.sep{border:none; border-top:1px solid var(--line); margin:3rem 0;}
 
-      <div>
-        <h2 class="font-semibold text-slate-800 mb-1">5. Propiedad intelectual</h2>
-        <p>El software, diseño, marca y demás elementos de la Plataforma son propiedad
-          de su titular. El contenido que subas (tareas, comentarios, archivos) sigue
-          siendo tuyo o de tu organización; al usarlo dentro de la Plataforma autorizas
-          su almacenamiento y procesamiento únicamente para prestar el servicio.</p>
-      </div>
+.twrap{overflow-x:auto; margin-bottom:2.5rem; border:1px solid var(--line); border-radius:8px;}
+table{width:100%; border-collapse:collapse; font-size:13.5px;}
+th{text-align:left; font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-mute); font-weight:400; padding:.65rem .8rem; background:var(--paper-raised); border-bottom:1px solid var(--line); white-space:nowrap;}
+td{padding:.65rem .8rem; border-bottom:1px solid var(--line); color:var(--ink-soft); vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+td strong{color:var(--ink);}
+</style>
+</head>
+<body>
+<div class="doc">
+  <a class="back" href="{% url 'dashboard:home' %}">← Volver</a>
+  <p class="eyebrow">Borrador legal — para revisar antes de publicar</p>
+  <h1>Términos de servicio y política de privacidad</h1>
+  <p class="sub">Documento base para Taskhub, escrito para el modelo de instancia gestionada (una empresa cliente por despliegue). Reemplaza cada <span class="fill">[marcador]</span> antes de publicarlo.</p>
 
-      <div>
-        <h2 class="font-semibold text-slate-800 mb-1">6. Terminación del acceso</h2>
-        <p>Tu organización puede revocar tu acceso en cualquier momento (por ejemplo, al
-          finalizar tu relación laboral). Podemos suspender cuentas que incumplan estos
-          Términos o representen un riesgo de seguridad para la Plataforma o para otros
-          usuarios.</p>
-      </div>
+  <div class="callout">
+    <p class="callout-label">Antes de usar esto</p>
+    <p>Esto no es asesoría legal. Es un punto de partida razonable para un software B2B temprano, no un contrato revisado por un abogado. Está escrito como un <strong>marco general que se adapta al país donde opere cada Cliente</strong>, en vez de fijarse a una sola ley — la cláusula de protección de datos remite a la normativa local aplicable, con la tabla de abajo como referencia rápida de los regímenes más probables. Aun así, antes de publicarlo hazlo revisar por un abogado en cada país donde vendas.</p>
+    <p>Completa los marcadores <span class="fill">[como este]</span> con tus datos reales: razón social, país de domicilio del Proveedor, correo de soporte y dirección de contacto.</p>
+  </div>
 
-      <div>
-        <h2 class="font-semibold text-slate-800 mb-1">7. Limitación de responsabilidad</h2>
-        <p>En la máxima medida permitida por la ley aplicable, no seremos responsables por
-          daños indirectos, pérdida de datos o de negocio derivados del uso o
-          imposibilidad de uso de la Plataforma.</p>
-      </div>
+  <nav class="doctabs">
+    <a href="#terminos">Términos de servicio</a>
+    <a href="#privacidad">Política de privacidad</a>
+  </nav>
 
-      <div>
-        <h2 class="font-semibold text-slate-800 mb-1">8. Cambios a estos Términos</h2>
-        <p>Podemos actualizar estos Términos ocasionalmente. Los cambios importantes se
-          comunicarán dentro de la Plataforma. El uso continuado después de una
-          actualización implica su aceptación.</p>
-      </div>
+  <div class="docpart" id="terminos">
+    <h2>Términos de servicio</h2>
+    <p class="doc-meta">Última actualización: <span class="fill">[fecha]</span> · Vigente para: <span class="fill">[nombre del cliente/empresa]</span></p>
 
-      <div>
-        <h2 class="font-semibold text-slate-800 mb-1">9. Contacto</h2>
-        <p>Para dudas sobre estos Términos, contacta al administrador de Taskhub en tu
-          organización.</p>
-      </div>
+    <div class="clause">
+      <h3><span class="n">1</span>Aceptación de los términos</h3>
+      <p>Al crear una cuenta o usar Taskhub (el "Servicio"), la empresa que contrata el Servicio (el "Cliente") y las personas que usan las cuentas dentro de esa cuenta (los "Usuarios") aceptan estos términos. Si actúas en nombre de una empresa, declaras tener autoridad para obligarla a estos términos.</p>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">2</span>Qué es el Servicio</h3>
+      <p>Taskhub es una aplicación web de gestión de tareas, agenda y reuniones para equipos de trabajo, provista por <span class="fill">[razón social del proveedor]</span> (el "Proveedor"). El Servicio se entrega como una instancia dedicada para el Cliente, alojada en infraestructura en la nube administrada por el Proveedor.</p>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">3</span>Cuentas y responsabilidad del Cliente</h3>
+      <ul>
+        <li>El Cliente es responsable de dar de alta a sus Usuarios, de que la información que ingresan sea correcta, y de retirar el acceso cuando una persona deja de formar parte del equipo.</li>
+        <li>El Cliente es responsable del uso que sus Usuarios le den al Servicio, incluyendo el contenido que suban (tareas, comentarios, archivos adjuntos).</li>
+        <li>Las contraseñas son personales e intransferibles. El Cliente debe avisar al Proveedor ante cualquier sospecha de acceso no autorizado.</li>
+      </ul>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">4</span>Planes, pago y cancelación</h3>
+      <ul>
+        <li>El Servicio se factura de forma <span class="fill">[mensual/anual]</span> según el plan contratado (Piloto, Equipo, Negocio o a medida). Los precios vigentes se comunican por separado.</li>
+        <li>El plan Piloto es gratuito por un período limitado y no incluye garantías de disponibilidad ni respaldo formal de datos.</li>
+        <li>El impago tras <span class="fill">[ej. 15 días]</span> de gracia puede resultar en suspensión del acceso. El Proveedor avisará antes de suspender.</li>
+        <li>Cualquiera de las partes puede cancelar con <span class="fill">[ej. 30 días]</span> de aviso. Al cancelar, el Cliente puede solicitar una exportación de sus datos dentro de los <span class="fill">[ej. 30 días]</span> siguientes; pasado ese plazo, el Proveedor podrá eliminarlos.</li>
+      </ul>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">5</span>Propiedad de los datos</h3>
+      <p>Los datos que el Cliente y sus Usuarios ingresan al Servicio (tareas, mensajes, archivos, información de agenda) son propiedad del Cliente. El Proveedor los trata únicamente para prestar el Servicio, no los vende ni los usa con fines distintos a los descritos en la Política de Privacidad.</p>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">6</span>Integraciones con terceros</h3>
+      <p>El Servicio permite conectar Google Calendar, Slack, Microsoft Teams y Notion, entre otros. Estas conexiones las activa el propio Cliente o Usuario, bajo su responsabilidad y sujetas a los términos de cada tercero. El Proveedor no controla ni es responsable de la disponibilidad o el manejo de datos de esos servicios externos.</p>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">7</span>Disponibilidad y soporte</h3>
+      <p>El Proveedor hace un esfuerzo razonable por mantener el Servicio disponible, pero no garantiza disponibilidad continua, especialmente en el plan Piloto. El nivel de soporte (correo, teléfono, tiempo de respuesta) depende del plan contratado y se detalla por separado.</p>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">8</span>Propiedad intelectual</h3>
+      <p>El software, su código y su diseño son propiedad del Proveedor. Estos términos otorgan al Cliente una licencia de uso del Servicio mientras su contrato esté vigente, no la propiedad ni el derecho a copiar, revender o distribuir el software.</p>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">9</span>Limitación de responsabilidad</h3>
+      <p>El Servicio se ofrece "tal cual". En la medida permitida por la ley, la responsabilidad total del Proveedor frente al Cliente por cualquier reclamo relacionado con el Servicio se limita al monto pagado por el Cliente en los <span class="fill">[3/6]</span> meses anteriores al reclamo.</p>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">10</span>Cambios a estos términos</h3>
+      <p>El Proveedor puede actualizar estos términos avisando al Cliente con al menos <span class="fill">[15]</span> días de anticipación. El uso continuado del Servicio tras ese aviso implica aceptación de los cambios.</p>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">11</span>Ley aplicable y contacto</h3>
+      <p>Estos términos se rigen por las leyes del país donde esté domiciliado el Proveedor, <span class="fill">[país del Proveedor]</span>. En lo referente al tratamiento de datos personales, se aplica además la ley de protección de datos del país donde opere cada Cliente (ver la tabla de la sección de privacidad) para los datos de sus propios empleados. Para dudas o reclamos: <span class="fill">[correo de contacto]</span>.</p>
+    </div>
+  </div>
+
+  <hr class="sep" />
+
+  <div class="docpart" id="privacidad">
+    <h2>Política de privacidad</h2>
+    <p class="doc-meta">Última actualización: <span class="fill">[fecha]</span></p>
+
+    <div class="clause">
+      <h3><span class="n">1</span>Quiénes somos y cómo se reparte la responsabilidad</h3>
+      <p><span class="fill">[Razón social del Proveedor]</span> opera Taskhub. En esta relación, la empresa que contrata el Servicio (el "Cliente") decide qué datos de sus propios empleados ingresa al sistema y para qué los usa — es la responsable principal de esos datos frente a la autoridad de protección de datos de su país. El Proveedor actúa como encargado del tratamiento: los trata en nombre del Cliente, solo para prestar el Servicio, y bajo sus instrucciones.</p>
+      <p>Qué ley aplica exactamente depende de dónde opere cada Cliente y dónde residan sus empleados. La tabla siguiente resume los regímenes más probables; si el país del Cliente no aparece, se aplica su propia normativa local de protección de datos.</p>
+    </div>
+
+    <div class="twrap">
+      <table>
+        <tr><th>País del Cliente</th><th>Ley de protección de datos</th><th>Autoridad</th><th>Nombre de los derechos</th></tr>
+        <tr><td><strong>Perú</strong></td><td>Ley N.º 29733 y reglamento (D.S. N.º 003-2013-JUS)</td><td>Autoridad Nacional de Protección de Datos Personales (ANPD)</td><td>Derechos ARCO</td></tr>
+        <tr><td><strong>Colombia</strong></td><td>Ley 1581 de 2012 y Decreto 1377 de 2013</td><td>Superintendencia de Industria y Comercio (SIC)</td><td>Conocer, actualizar, rectificar y suprimir</td></tr>
+        <tr><td><strong>México</strong></td><td>LFPDPPP (sector privado)</td><td>INAI</td><td>Derechos ARCO</td></tr>
+        <tr><td><strong>Chile</strong></td><td>Ley 19.628, con reforma por Ley 21.719</td><td>Agencia de Protección de Datos Personales</td><td>Acceso, rectificación, cancelación y oposición</td></tr>
+        <tr><td><strong>Unión Europea</strong></td><td>Reglamento General de Protección de Datos (RGPD)</td><td>Autoridad de cada Estado miembro</td><td>Derechos del interesado</td></tr>
+        <tr><td><strong>Otro país</strong></td><td colspan="3">Se aplica la ley de protección de datos vigente localmente; verificar con un abogado antes de operar allí.</td></tr>
+      </table>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">1.1</span>Registro de bases o bancos de datos</h3>
+      <p>Varios de estos países (entre ellos Perú y Colombia) exigen que quien centraliza un banco o base de datos personales lo inscriba ante la autoridad correspondiente. Si esa obligación existe en el país del Cliente, es responsabilidad del Cliente como titular de los datos de sus propios empleados, no del Proveedor.</p>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">2</span>Qué datos recopilamos</h3>
+      <ul>
+        <li><strong>Cuenta:</strong> nombre, correo, usuario, contraseña (almacenada cifrada), rol dentro del equipo, relación de superior/reporte directo.</li>
+        <li><strong>Trabajo:</strong> tareas, comentarios, menciones, subtareas, etiquetas, archivos adjuntos que se suban a tareas o reuniones.</li>
+        <li><strong>Agenda:</strong> eventos, reuniones, ubicación y descripción cuando se ingresan, y — si el Usuario lo conecta voluntariamente — datos leídos o escritos en su cuenta de Google Calendar, o URLs de calendario de Outlook/Teams que el propio Usuario proporciona.</li>
+        <li><strong>Bienestar de equipo:</strong> registros de ausencias/vacaciones, y respuestas del pulso semanal (ánimo y carga percibida, en una escala de 1 a 5) que cada Usuario envía voluntariamente.</li>
+        <li><strong>Seguridad:</strong> historial de auditoría de acciones sobre tareas, y — si se activa — el secreto de autenticación en dos pasos (2FA).</li>
+        <li><strong>Notificaciones:</strong> suscripción de notificaciones push del navegador, y las URLs de webhook de Slack/Teams o el token de Notion que un Usuario decida configurar.</li>
+        <li><strong>Técnicos:</strong> cookies de sesión necesarias para mantener la sesión iniciada.</li>
+      </ul>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">3</span>Para qué usamos estos datos</h3>
+      <ul>
+        <li>Prestar las funciones del Servicio: mostrar tareas, calendarios, reportes y notificaciones a quien corresponda.</li>
+        <li>Enviar avisos por correo o push sobre tareas próximas a vencer, reuniones y menciones.</li>
+        <li>Mantener la seguridad de la cuenta (2FA, auditoría) y prevenir accesos no autorizados.</li>
+        <li>Calcular reconocimientos internos (puntos, rachas, ranking) a partir del historial de tareas completadas.</li>
+      </ul>
+      <p>No usamos estos datos para publicidad ni los vendemos a terceros.</p>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">4</span>Con quién se comparten</h3>
+      <ul>
+        <li><strong>Proveedores de infraestructura</strong> que alojan la aplicación y la base de datos, únicamente para operar el Servicio.</li>
+        <li><strong>Servicios que el propio Usuario conecta</strong> — Google Calendar, Slack, Microsoft Teams, Notion — reciben únicamente los datos que ese Usuario elige sincronizar, bajo los términos de privacidad de cada uno de esos servicios.</li>
+        <li>No compartimos datos con terceros para fines de mercadeo.</li>
+      </ul>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">5</span>Dónde se guardan y por cuánto tiempo</h3>
+      <p>Los datos se almacenan en la infraestructura en la nube contratada para la instancia del Cliente. Se conservan mientras la cuenta esté activa, y hasta <span class="fill">[ej. 30 días]</span> después de una cancelación, salvo que el Cliente pida su eliminación antes o una exportación previa.</p>
+      <p><strong>Transferencia internacional de datos:</strong> la infraestructura del Servicio puede estar alojada fuera del país del Cliente. Cuando la ley de ese país regule las transferencias internacionales de datos personales (como ocurre en Perú, Colombia o la Unión Europea), el Proveedor las realiza únicamente para prestar el Servicio y exige a esos proveedores condiciones de seguridad y confidencialidad equivalentes a las de esta política.</p>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">6</span>Seguridad</h3>
+      <p>Las contraseñas se almacenan cifradas, la conexión al Servicio va sobre HTTPS, y cada Usuario puede activar autenticación en dos pasos. En el plan Piloto, los archivos adjuntos pueden perderse en actualizaciones del sistema — recomendamos no depender de esa función para documentos críticos hasta contratar un plan con almacenamiento persistente.</p>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">7</span>Derechos sobre tus datos</h3>
+      <p>Según el país donde opere tu empleador, tienes derecho a acceder, corregir, cancelar u oponerte al uso de tus datos personales — en Perú y México se conocen como derechos ARCO, en Colombia y Chile con nombres equivalentes, y en la Unión Europea como derechos del interesado bajo el RGPD (ver la tabla de la sección 1). Si eres empleado de una empresa que usa Taskhub, tu empleador (el Cliente) es quien administra tu cuenta — ejerce estos derechos ante él en primer lugar. Si eres el Cliente, puedes ejercerlos directamente ante el Proveedor escribiendo a <span class="fill">[correo de contacto]</span>; responderemos dentro de los plazos que establezca la ley aplicable. Si tu solicitud no es atendida correctamente, puedes acudir a la autoridad de protección de datos de tu país.</p>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">8</span>Menores de edad</h3>
+      <p>El Servicio está diseñado para uso laboral y no está dirigido a menores de edad.</p>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">9</span>Cambios a esta política</h3>
+      <p>Si actualizamos esta política de forma sustancial, avisaremos al Cliente por correo antes de que entre en vigor.</p>
+    </div>
+
+    <div class="clause">
+      <h3><span class="n">10</span>Contacto</h3>
+      <p><span class="fill">[Razón social]</span> · <span class="fill">[dirección]</span> · <span class="fill">[correo de contacto]</span></p>
     </div>
   </div>
 </div>
-{% endblock %}
+</body>
+</html>

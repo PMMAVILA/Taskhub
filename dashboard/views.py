@@ -17,22 +17,9 @@ from tasks.automations import OVERLOAD_OVERDUE_THRESHOLD, OVERLOAD_TOTAL_THRESHO
 from tasks.models import Task, TaskAuditLog, TaskCompletionLog
 
 
-LANDING_FEATURES = [
-    ("📋", "Tablero Kanban", "Arrastra y suelta tareas entre Pendiente, En progreso y Completada."),
-    ("📅", "Agenda compartida", "Ve la disponibilidad de tu equipo y agenda reuniones sin choques de horario."),
-    ("🌴", "Ausencias y vacaciones", "Bloquea automáticamente la agenda de quien está fuera esos días."),
-    ("🏆", "Recompensas", "Puntos, rachas, insignias y ranking mensual para mantener la motivación."),
-    ("🔗", "Integraciones", "Google Calendar, Microsoft Teams, Slack y Notion, sin fricción."),
-    ("🔒", "Seguridad", "Verificación en dos pasos (2FA) y auditoría completa de cambios."),
-    ("📊", "Cronograma Gantt", "Dependencias entre tareas y línea de tiempo visual del proyecto."),
-    ("🔔", "Notificaciones push", "Avisos en el navegador y el celular, con recordatorios personalizables."),
-    ("📱", "App instalable", "Funciona como app móvil (PWA), con modo oscuro incluido."),
-]
-
-
 def home(request):
     if not request.user.is_authenticated:
-        return render(request, "marketing/landing.html", {"features": LANDING_FEATURES})
+        return render(request, "marketing/landing.html")
     my_tasks = Task.objects.filter(owner=request.user)
     today = timezone.localdate()
     context = {
