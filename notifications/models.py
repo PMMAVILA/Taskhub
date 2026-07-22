@@ -72,7 +72,7 @@ def push(user, kind, text, ref_id=None, url=""):
     if created:
         _push_to_webhook(user, kind, text)
         from .webpush import send_web_push
-        send_web_push(user, "MDY TaskHub", text, url)
+        send_web_push(user, "Taskhub", text, url)
     return notif
 
 
@@ -85,4 +85,4 @@ def _push_to_webhook(user, kind, text):
     allowed = config.notify_kinds.split(",") if config.notify_kinds else \
         [k.value for k in CRITICAL_KINDS]
     if kind in allowed:
-        integ_services.send_webhook(config, f"🔔 MDY TaskHub: {text}")
+        integ_services.send_webhook(config, f"🔔 Taskhub: {text}")

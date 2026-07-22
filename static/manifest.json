@@ -1,6 +1,6 @@
 {
-  "name": "MDY TaskHub",
-  "short_name": "MDY TaskHub",
+  "name": "Taskhub",
+  "short_name": "Taskhub",
   "description": "Tareas, agenda y reuniones del equipo",
   "start_url": "/",
   "scope": "/",

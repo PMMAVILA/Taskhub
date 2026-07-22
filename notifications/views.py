@@ -22,7 +22,7 @@ self.addEventListener('fetch', function(event) { return; });
 self.addEventListener('push', function(event) {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) {}
-  event.waitUntil(self.registration.showNotification(data.title || 'MDY TaskHub', {
+  event.waitUntil(self.registration.showNotification(data.title || 'Taskhub', {
     body: data.body || '',
     icon: '/static/favicon.svg',
     data: {url: data.url || '/'},

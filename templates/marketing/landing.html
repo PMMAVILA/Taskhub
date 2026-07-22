@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Taskhub — Gestión de tareas y agenda para tu equipo{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto">
+
+  <nav class="flex justify-between items-center py-4">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-emerald-700 flex items-center justify-center text-white font-extrabold">T</div>
+      <span class="font-bold text-lg text-slate-800">Taskhub</span>
+    </div>
+    <a href="{% url 'login' %}" class="text-sm font-medium px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white">
+      Iniciar sesión</a>
+  </nav>
+
+  <section class="text-center py-16 md:py-24">
+    <h1 class="text-3xl md:text-5xl font-extrabold text-slate-800 leading-tight">
+      Las tareas y la agenda de tu equipo,<br class="hidden md:block"> en un solo lugar.</h1>
+    <p class="text-lg text-slate-500 mt-5 max-w-2xl mx-auto">
+      Tablero estilo Kanban, agenda compartida, reuniones con horario en común, recompensas
+      por productividad y notificaciones en tiempo real — todo integrado, sin saltar entre
+      herramientas.</p>
+    <div class="mt-8 flex justify-center gap-3">
+      <a href="{% url 'login' %}" class="px-6 py-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
+        Entrar a mi cuenta</a>
+      <a href="#funciones" class="px-6 py-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">
+        Ver funciones</a>
+    </div>
+    <p class="text-xs text-slate-400 mt-4">Acceso solo por invitación de tu organización — no hay registro público.</p>
+  </section>
+
+  <section id="funciones" class="py-10">
+    <h2 class="text-2xl font-bold text-slate-800 text-center mb-10">Todo lo que tu equipo necesita</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      {% for icon, title, desc in features %}
+      <div class="bg-white rounded-xl shadow p-5">
+        <div class="text-2xl mb-2">{{ icon }}</div>
+        <h3 class="font-semibold text-slate-800 mb-1">{{ title }}</h3>
+        <p class="text-sm text-slate-500">{{ desc }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="py-16 text-center">
+    <div class="bg-gradient-to-br from-indigo-600 to-indigo-800 rounded-2xl shadow-lg p-10 text-white">
+      <h2 class="text-2xl font-bold mb-2">¿Tu equipo ya usa Taskhub?</h2>
+      <p class="text-indigo-100 mb-6">Inicia sesión con la cuenta que te dio tu administrador.</p>
+      <a href="{% url 'login' %}" class="inline-block px-6 py-3 rounded-lg bg-white text-indigo-700 font-semibold hover:bg-indigo-50">
+        Iniciar sesión</a>
+    </div>
+  </section>
+
+  <footer class="border-t border-slate-200 py-8 text-center text-xs text-slate-400">
+    <p>© {% now "Y" %} Taskhub. Todos los derechos reservados.</p>
+    <p class="mt-1"><a href="{% url 'terms' %}" class="hover:text-slate-600 hover:underline">Términos y condiciones</a></p>
+  </footer>
+</div>
+{% endblock %}

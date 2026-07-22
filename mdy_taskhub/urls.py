@@ -3,6 +3,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
 from accounts.views import login_view, security_settings, verify_2fa_view
+from dashboard.views import terms
 from notifications.views import service_worker
 
 urlpatterns = [
@@ -11,6 +12,7 @@ urlpatterns = [
     path("login/", login_view, name="login"),
     path("verificar-2fa/", verify_2fa_view, name="verify_2fa"),
     path("cuenta/seguridad/", security_settings, name="security"),
+    path("terminos/", terms, name="terms"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("tareas/", include("tasks.urls")),
     path("agenda/", include("agenda.urls")),

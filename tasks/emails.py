@@ -12,7 +12,7 @@ def notify_assignment(task):
     due = (f"\nFecha límite: {timezone.localtime(task.due_date).strftime('%d/%m/%Y %H:%M')}"
            if task.due_date else "")
     send_mail(
-        subject=f"[MDY TaskHub] Nueva tarea asignada: {task.title}",
+        subject=f"[Taskhub] Nueva tarea asignada: {task.title}",
         message=(f"{assigner} te asignó una tarea:\n\n"
                  f"{task.title}\n"
                  f"Prioridad: {task.get_priority_display()}{due}\n\n"
@@ -29,7 +29,7 @@ def notify_mention(task, comment, mentioned_user):
         return
     author = comment.author.get_full_name() or comment.author.get_username()
     send_mail(
-        subject=f"[MDY TaskHub] {author} te mencionó en: {task.title}",
+        subject=f"[Taskhub] {author} te mencionó en: {task.title}",
         message=f'{author} escribió en "{task.title}":\n\n{comment.text}',
         from_email=None, recipient_list=[mentioned_user.email], fail_silently=True)
 
@@ -39,7 +39,7 @@ def notify_overdue(task):
     if not task.owner.email:
         return
     send_mail(
-        subject=f"[MDY TaskHub] Tarea vencida: {task.title}",
+        subject=f"[Taskhub] Tarea vencida: {task.title}",
         message=(f"Tu tarea venció el "
                  f"{timezone.localtime(task.due_date).strftime('%d/%m/%Y %H:%M')}:\n\n"
                  f"{task.title}\n"

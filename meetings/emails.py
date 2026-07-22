@@ -12,7 +12,7 @@ def notify_internal_attendee(meeting, attendee):
     organizer_name = meeting.organizer.get_full_name() or meeting.organizer.username
     when = timezone.localtime(meeting.start_at).strftime("%d/%m/%Y %H:%M")
     send_mail(
-        subject=f"[MDY TaskHub] Reunión: {meeting.title}",
+        subject=f"[Taskhub] Reunión: {meeting.title}",
         message=(f"{organizer_name} te invitó a una reunión.\n\n"
                  f"{meeting.title}\n{when}\n"
                  f"{'Ubicación: ' + meeting.location if meeting.location else ''}\n\n"

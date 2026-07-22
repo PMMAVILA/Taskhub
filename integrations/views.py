@@ -113,7 +113,7 @@ def google_callback(request):
     if not refresh_token:
         messages.error(request, "Google no devolvió permiso persistente. Ve a "
                                 "myaccount.google.com/permissions, quita el acceso de "
-                                "MDY TaskHub y vuelve a conectarlo.")
+                                "Taskhub y vuelve a conectarlo.")
         return redirect("integrations:index")
 
     account, _ = GoogleAccount.objects.update_or_create(
@@ -251,7 +251,7 @@ def save_webhook(request):
             webhook.owner = request.user
             webhook.last_error = ""
             webhook.save()
-            services.send_webhook(webhook, "✅ MDY TaskHub conectado. Aquí llegarán las "
+            services.send_webhook(webhook, "✅ Taskhub conectado. Aquí llegarán las "
                                            "alertas críticas del equipo.")
             if webhook.last_error:
                 messages.warning(request, f"Webhook guardado pero la prueba falló: {webhook.last_error}")

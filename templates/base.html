@@ -4,14 +4,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>{% block title %}MDY TaskHub{% endblock %}</title>
+  <title>{% block title %}Taskhub{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
   <link rel="apple-touch-icon" href="{% static 'favicon.svg' %}">
   <link rel="manifest" href="{% static 'manifest.json' %}">
   <meta name="theme-color" content="#10b981">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="MDY TaskHub">
+  <meta name="apple-mobile-web-app-title" content="Taskhub">
   <script>
     // Se aplica antes de pintar para que no haya parpadeo de tema claro→oscuro
     if (localStorage.getItem("theme") === "dark") document.documentElement.classList.add("dark");
@@ -90,7 +90,7 @@
   <button onclick="openMobileMenu()" class="p-1 -ml-1" aria-label="Abrir menú">
     <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
   </button>
-  <span class="font-bold">MDY TaskHub</span>
+  <span class="font-bold">Taskhub</span>
 </div>
 <!-- Overlay del cajón -->
 <div id="sidebar-overlay" onclick="closeMobileMenu()"
@@ -104,7 +104,7 @@
   <aside id="sidebar" class="w-60 bg-slate-900 text-slate-300 flex flex-col shrink-0">
     <div class="px-4 py-4 border-b border-slate-700 flex items-start justify-between">
       <div>
-        <h1 class="text-white font-bold text-lg">MDY TaskHub</h1>
+        <h1 class="text-white font-bold text-lg">Taskhub</h1>
         <p class="text-xs text-slate-400">{{ user.get_full_name|default:user.username }}
           · {{ user.profile.get_role_display }}</p>
         {% if user.profile.team %}

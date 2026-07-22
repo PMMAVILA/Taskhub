@@ -1,4 +1,4 @@
-# Despliegue de MDY TaskHub
+# Despliegue de Taskhub
 
 ## Variables de entorno en producción
 
@@ -48,7 +48,7 @@ crea una "contraseña de aplicación" en https://myaccount.google.com/apppasswor
 | `EMAIL_PORT` | `587` |
 | `EMAIL_HOST_USER` | `tucorreo@gmail.com` |
 | `EMAIL_HOST_PASSWORD` | (contraseña de aplicación de 16 letras) |
-| `DEFAULT_FROM_EMAIL` | `MDY TaskHub <tucorreo@gmail.com>` |
+| `DEFAULT_FROM_EMAIL` | `Taskhub <tucorreo@gmail.com>` |
 
 Cada usuario debe tener su **correo electrónico** definido en `/admin/` → Usuarios
 para poder recibir avisos.
@@ -57,7 +57,7 @@ para poder recibir avisos.
 
 Configuración única (después cada usuario conecta su cuenta con un clic):
 
-1. https://console.cloud.google.com → crear proyecto (ej. "MDY TaskHub").
+1. https://console.cloud.google.com → crear proyecto (ej. "Taskhub").
 2. **APIs y servicios → Biblioteca** → habilitar **Google Calendar API**.
 3. **Pantalla de consentimiento OAuth** → tipo **Interno** (Workspace; sin verificación).
    Si es cuenta Gmail normal: tipo Externo + agregar los correos como test users.

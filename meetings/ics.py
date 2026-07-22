@@ -19,7 +19,7 @@ def build_invite_ics(meeting, organizer_email, attendee_emails):
     uid = f"mdytaskhub-meeting-{meeting.pk}-{uuid.uuid4().hex[:8]}@mdy-taskhub"
     lines = [
         "BEGIN:VCALENDAR",
-        "PRODID:-//MDY TaskHub//ES",
+        "PRODID:-//Taskhub//ES",
         "VERSION:2.0",
         "METHOD:REQUEST",
         "BEGIN:VEVENT",

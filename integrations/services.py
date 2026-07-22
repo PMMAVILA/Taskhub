@@ -88,7 +88,7 @@ def parse_ics(text):
 
 
 def _fetch(url, headers=None):
-    req = urllib.request.Request(url, headers=headers or {"User-Agent": "MDYTaskHub/1.0"})
+    req = urllib.request.Request(url, headers=headers or {"User-Agent": "Taskhub/1.0"})
     with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT) as resp:
         return resp.read().decode("utf-8", errors="replace")
 

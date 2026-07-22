@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Términos y condiciones — Taskhub{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto py-8">
+  <a href="{% url 'dashboard:home' %}" class="text-sm text-indigo-600 hover:underline">← Volver</a>
+  <div class="bg-white rounded-xl shadow p-6 sm:p-8 mt-4">
+    <h1 class="text-2xl font-bold text-slate-800 mb-1">Términos y condiciones de uso</h1>
+    <p class="text-xs text-slate-400 mb-6">Última actualización: {% now "d/m/Y" %}</p>
+
+    <div class="prose prose-sm max-w-none text-slate-700 space-y-5 text-sm leading-relaxed">
+      <p>Estos Términos y condiciones ("Términos") regulan el acceso y uso de Taskhub
+        (la "Plataforma"), una herramienta interna de gestión de tareas, agenda y
+        colaboración de equipo. Al iniciar sesión y usar la Plataforma, aceptas estos
+        Términos en representación tuya y, en su caso, de la organización que te dio
+        acceso.</p>
+
+      <div>
+        <h2 class="font-semibold text-slate-800 mb-1">1. Acceso a la Plataforma</h2>
+        <p>El acceso es exclusivamente por invitación: las cuentas son creadas y
+          administradas por el equipo administrador de tu organización. No existe
+          registro público. Eres responsable de mantener la confidencialidad de tu
+          contraseña y, si la activas, de tu segunda verificación (2FA), así como de
+          toda actividad realizada desde tu cuenta.</p>
+      </div>
+
+      <div>
+        <h2 class="font-semibold text-slate-800 mb-1">2. Uso permitido</h2>
+        <p>La Plataforma debe usarse únicamente para fines de trabajo legítimos dentro
+          de tu organización: gestión de tareas, agenda, reuniones y comunicación
+          relacionada. No está permitido usarla para subir contenido ilegal, difamatorio,
+          malicioso, ni para intentar acceder a cuentas, datos o áreas de la Plataforma
+          que no te correspondan.</p>
+      </div>
+
+      <div>
+        <h2 class="font-semibold text-slate-800 mb-1">3. Datos e integraciones</h2>
+        <p>La Plataforma almacena la información que ingresas (tareas, comentarios,
+          eventos de agenda, archivos adjuntos, registros de tiempo, entre otros) para
+          prestar el servicio a tu organización. Si conectas integraciones opcionales
+          (Google Calendar, Microsoft Teams, Slack, Notion), cierta información se
+          comparte con esos proveedores según su propia configuración y políticas; puedes
+          desconectarlas en cualquier momento desde Integraciones.</p>
+      </div>
+
+      <div>
+        <h2 class="font-semibold text-slate-800 mb-1">4. Disponibilidad del servicio</h2>
+        <p>La Plataforma se ofrece "tal cual" ("as is"), sin garantía de disponibilidad
+          ininterrumpida. Puede haber mantenimientos, actualizaciones o interrupciones
+          no planeadas. No garantizamos que el servicio esté libre de errores en todo
+          momento.</p>
+      </div>
+
+      <div>
+        <h2 class="font-semibold text-slate-800 mb-1">5. Propiedad intelectual</h2>
+        <p>El software, diseño, marca y demás elementos de la Plataforma son propiedad
+          de su titular. El contenido que subas (tareas, comentarios, archivos) sigue
+          siendo tuyo o de tu organización; al usarlo dentro de la Plataforma autorizas
+          su almacenamiento y procesamiento únicamente para prestar el servicio.</p>
+      </div>
+
+      <div>
+        <h2 class="font-semibold text-slate-800 mb-1">6. Terminación del acceso</h2>
+        <p>Tu organización puede revocar tu acceso en cualquier momento (por ejemplo, al
+          finalizar tu relación laboral). Podemos suspender cuentas que incumplan estos
+          Términos o representen un riesgo de seguridad para la Plataforma o para otros
+          usuarios.</p>
+      </div>
+
+      <div>
+        <h2 class="font-semibold text-slate-800 mb-1">7. Limitación de responsabilidad</h2>
+        <p>En la máxima medida permitida por la ley aplicable, no seremos responsables por
+          daños indirectos, pérdida de datos o de negocio derivados del uso o
+          imposibilidad de uso de la Plataforma.</p>
+      </div>
+
+      <div>
+        <h2 class="font-semibold text-slate-800 mb-1">8. Cambios a estos Términos</h2>
+        <p>Podemos actualizar estos Términos ocasionalmente. Los cambios importantes se
+          comunicarán dentro de la Plataforma. El uso continuado después de una
+          actualización implica su aceptación.</p>
+      </div>
+
+      <div>
+        <h2 class="font-semibold text-slate-800 mb-1">9. Contacto</h2>
+        <p>Para dudas sobre estos Términos, contacta al administrador de Taskhub en tu
+          organización.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

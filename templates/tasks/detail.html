@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ task.title }} — MDY TaskHub{% endblock %}
+{% block title %}{{ task.title }} — Taskhub{% endblock %}
 {% block content %}
 <a href="{% url 'tasks:board' %}" class="text-sm text-indigo-600 hover:underline">← Volver a tareas</a>
 
@@ -110,7 +110,7 @@
         focusSecondsLeft = focusOnBreak ? 5 * 60 : 25 * 60;
         document.getElementById("focus-label").textContent = focusOnBreak ? "Descanso (5 min)" : "Sesión de concentración (25 min)";
         if ("Notification" in window && Notification.permission === "granted") {
-          new Notification("MDY TaskHub", {body: focusOnBreak ? "¡Buen trabajo! Tómate un descanso de 5 min." : "Descanso terminado, de vuelta al enfoque."});
+          new Notification("Taskhub", {body: focusOnBreak ? "¡Buen trabajo! Tómate un descanso de 5 min." : "Descanso terminado, de vuelta al enfoque."});
         }
       }
       focusRender();

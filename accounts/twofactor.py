@@ -2,7 +2,7 @@ import pyotp
 import qrcode
 import qrcode.image.svg
 
-ISSUER = "MDY TaskHub"
+ISSUER = "Taskhub"
 
 
 def generate_secret():
