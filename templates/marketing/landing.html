@@ -138,6 +138,23 @@ h2.sec{font-weight:800; font-size:clamp(24px,3.4vw,32px); letter-spacing:-.015em
 @keyframes grow{ to{ transform:scaleX(1); } }
 @media (prefers-reduced-motion: reduce){ .agenda .ev, .workload .wbar span{animation:none; opacity:1; transform:none;} }
 
+.tracker{background:var(--paper-raised); border:1px solid var(--line); border-radius:14px; padding:1.1rem 1.2rem; max-width:560px; box-shadow:0 1px 2px rgba(15,23,42,.06);}
+.trow{padding:.75rem 0; border-bottom:1px solid var(--line); opacity:0; transform:translateY(10px); animation:deal .45s cubic-bezier(.2,.8,.3,1) forwards;}
+.trow:last-child{border-bottom:none; padding-bottom:0;}
+.trow:first-child{padding-top:0;}
+.t1{animation-delay:.08s;} .t2{animation-delay:.18s;} .t3{animation-delay:.28s;} .t4{animation-delay:.38s;}
+.ttop{display:flex; align-items:center; justify-content:space-between; gap:.6rem; margin-bottom:.4rem;}
+.ttitle{font-size:13.5px; font-weight:600; color:var(--ink);}
+.tprio{font-family:var(--mono); font-size:9.5px; font-weight:700; letter-spacing:.03em; padding:.15rem .45rem; border-radius:4px; flex-shrink:0;}
+.tprio.alta{background:var(--coral-soft); color:var(--coral-ink);}
+.tprio.media{background:var(--amber-soft); color:var(--amber-ink);}
+.tprio.baja{background:var(--paper-sunk); color:var(--ink-mute);}
+.tmeta{display:flex; align-items:center; gap:.6rem; font-size:11.5px; color:var(--ink-mute); margin-bottom:.45rem;}
+.tmeta .due.overdue{color:var(--coral-ink); font-weight:600;}
+.tprogress{height:5px; border-radius:3px; background:var(--paper-sunk); overflow:hidden;}
+.tprogress span{display:block; height:100%; background:var(--signal); border-radius:3px; transform:scaleX(0); transform-origin:left; animation:grow .6s cubic-bezier(.2,.8,.3,1) forwards; animation-delay:.5s;}
+.trow.done .tprogress span{background:var(--signal);}
+
 .pricing-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:1rem;}
 @media (max-width:920px){ .pricing-grid{grid-template-columns:repeat(2,1fr);} }
 @media (max-width:560px){ .pricing-grid{grid-template-columns:1fr;} }
@@ -275,6 +292,36 @@ footer a:hover{color:var(--indigo-dim);}
         <p>Avisos a tu chat de equipo, sincronización con tu calendario y exportes a hoja de cálculo. No hay que convencer a nadie de abandonar todo de un día para otro.</p>
         <div class="mini-mock integ">
           <span>💬 Chat de equipo</span><span>📅 Calendario</span><span>📄 Documentos</span><span>📊 Exportes CSV</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <h2 class="sec">Prioridades claras, seguimiento sin perseguir a nadie</h2>
+    <p class="sec-lede">Cada tarea muestra su prioridad, su fecha límite y cuánto avanzó — sin tener que preguntar.</p>
+    <div style="position:relative; display:inline-block; max-width:100%;">
+      <span class="demo-tag">🎯 Demo · prioridades y seguimiento</span>
+      <div class="tracker">
+        <div class="trow t1">
+          <div class="ttop"><span class="ttitle">Renovar contrato de proveedor</span><span class="tprio alta">ALTA</span></div>
+          <div class="tmeta"><span class="due overdue">📅 Vence hoy 15:00</span><span>☑ 4/5</span></div>
+          <div class="tprogress"><span style="width:80%"></span></div>
+        </div>
+        <div class="trow t2">
+          <div class="ttop"><span class="ttitle">Preparar propuesta cliente XYZ</span><span class="tprio alta">ALTA</span></div>
+          <div class="tmeta"><span class="due overdue">📅 Vencida hace 1 día</span><span>☑ 1/5</span></div>
+          <div class="tprogress"><span style="width:20%; background:var(--coral)"></span></div>
+        </div>
+        <div class="trow t3">
+          <div class="ttop"><span class="ttitle">Actualizar catálogo de productos</span><span class="tprio media">MEDIA</span></div>
+          <div class="tmeta"><span class="due">📅 Vence en 3 días</span><span>☑ 2/4</span></div>
+          <div class="tprogress"><span style="width:45%; background:var(--amber)"></span></div>
+        </div>
+        <div class="trow t4 done">
+          <div class="ttop"><span class="ttitle">Revisar métricas del mes</span><span class="tprio baja">BAJA</span></div>
+          <div class="tmeta"><span>✓ Completada a tiempo</span><span>☑ 3/3</span></div>
+          <div class="tprogress"><span style="width:100%"></span></div>
         </div>
       </div>
     </div>
