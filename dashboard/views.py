@@ -150,6 +150,68 @@ def audit_log(request):
     return render(request, "dashboard/audit_log.html", {"entries": entries})
 
 
+TAG_HEX = {
+    "slate": "#64748b", "red": "#ef4444", "amber": "#f59e0b", "emerald": "#10b981",
+    "indigo": "#6366f1", "purple": "#a855f7", "pink": "#ec4899",
+}
+
+
+def _build_graph(user, scope):
+    """Nodos = tareas (+ equipo/etiquetas como nodos "hub"), enlaces =
+    dependencias y pertenencia a equipo/etiqueta. Datos para el mapa interactivo."""
+    tasks_qs = Task.objects.filter(owner=user)
+    if scope == "team":
+        tasks_qs = Task.objects.filter(owner__in=user.profile.visible_users())
+    tasks_qs = (tasks_qs.exclude(status=Task.Status.PROPUESTA)
+                .select_related("team", "owner").prefetch_related("tags", "depends_on"))
+
+    tasks = list(tasks_qs)
+    task_ids = {t.pk for t in tasks}
+    nodes, links = [], []
+    seen_hubs = set()
+
+    for t in tasks:
+        nodes.append({
+            "id": f"task-{t.pk}", "type": "task", "label": t.title,
+            "status": t.status, "priority": t.priority, "url": f"/tareas/{t.pk}/",
+            "owner": t.owner.get_full_name() or t.owner.username,
+        })
+        if t.team_id:
+            key = f"team-{t.team_id}"
+            if key not in seen_hubs:
+                seen_hubs.add(key)
+                nodes.append({"id": key, "type": "team", "label": t.team.name})
+            links.append({"source": f"task-{t.pk}", "target": key, "kind": "team"})
+        for tag in t.tags.all():
+            key = f"tag-{tag.pk}"
+            if key not in seen_hubs:
+                seen_hubs.add(key)
+                nodes.append({"id": key, "type": "tag", "label": tag.name,
+                              "color": TAG_HEX.get(tag.color, "#64748b")})
+            links.append({"source": f"task-{t.pk}", "target": key, "kind": "tag"})
+        for dep in t.depends_on.all():
+            if dep.pk in task_ids:
+                links.append({"source": f"task-{dep.pk}", "target": f"task-{t.pk}", "kind": "depends"})
+
+    return {"nodes": nodes, "links": links}
+
+
+@login_required
+def map_view(request):
+    """Mapa interactivo tipo grafo: tareas propias como nodos, agrupadas por
+    equipo/etiquetas y conectadas por dependencias."""
+    graph_data = mark_safe(json.dumps(_build_graph(request.user, scope="mine")))
+    return render(request, "dashboard/map.html", {"graph_data": graph_data})
+
+
+@login_required
+def map_data(request):
+    scope = request.GET.get("scope", "mine")
+    if scope not in ("mine", "team"):
+        scope = "mine"
+    return JsonResponse(_build_graph(request.user, scope))
+
+
 def _report_rows(user, prev_week):
     today = timezone.localdate()
     week_start = today - timedelta(days=today.weekday())
