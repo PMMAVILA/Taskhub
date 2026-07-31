@@ -36,14 +36,24 @@ img{max-width:100%;}
 a{color:inherit;}
 
 .nav{position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--line);}
-.nav-in{display:flex; align-items:center; justify-content:space-between; padding:.9rem 1.5rem; max-width:1160px; margin:0 auto;}
-.brand{display:flex; align-items:center; gap:.6rem; font-weight:800; font-size:17px; letter-spacing:-.01em; text-decoration:none; color:var(--ink);}
+.nav-in{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem .8rem; padding:.9rem 1.5rem; max-width:1160px; margin:0 auto;}
+.brand{display:flex; align-items:center; gap:.6rem; font-weight:800; font-size:17px; letter-spacing:-.01em; text-decoration:none; color:var(--ink); flex-shrink:0;}
 .brand .logo{width:28px; height:28px; border-radius:8px; background:linear-gradient(135deg,#10b981,#047857); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; flex-shrink:0;}
-.navlinks{display:flex; gap:1.6rem; align-items:center;}
-.navlinks a{font-size:13.5px; color:var(--ink-soft); text-decoration:none;}
+.navlinks{display:flex; gap:1.6rem; align-items:center; flex-wrap:wrap;}
+.navlinks a{font-size:13.5px; color:var(--ink-soft); text-decoration:none; white-space:nowrap;}
 .navlinks a:hover{color:var(--ink);}
+.show-sm{display:none;}
 @media (max-width:720px){ .navlinks a.hide-sm{display:none;} }
-.btn{display:inline-flex; align-items:center; gap:.4rem; font-family:var(--body); font-weight:600; font-size:13.5px; padding:.6rem 1.05rem; border-radius:8px; text-decoration:none; border:1px solid transparent; cursor:pointer;}
+@media (max-width:480px){
+  .brand{font-size:15px; gap:.45rem;}
+  .brand .logo{width:24px; height:24px; font-size:13px;}
+  .navlinks{gap:.7rem;}
+  .navlinks a{font-size:12.5px;}
+  .nav-in .btn{padding:.5rem .75rem; font-size:12.5px;}
+  .show-sm{display:inline;}
+  .hide-xs{display:none;}
+}
+.btn{display:inline-flex; align-items:center; gap:.4rem; font-family:var(--body); font-weight:600; font-size:13.5px; padding:.6rem 1.05rem; border-radius:8px; text-decoration:none; border:1px solid transparent; cursor:pointer; white-space:nowrap;}
 .btn-signal{background:var(--indigo); color:#fff;}
 .btn-signal:hover{background:var(--indigo-dim);}
 .btn-ghost{border-color:var(--line-strong); color:var(--ink);}
@@ -190,8 +200,9 @@ footer a:hover{color:var(--indigo-dim);}
     <div class="navlinks">
       <a class="hide-sm" href="#producto">Producto</a>
       <a class="hide-sm" href="#precios">Precios</a>
-      <a class="hide-sm" href="{% url 'login' %}">Iniciar sesión</a>
-      <a href="#piloto" class="btn btn-signal">Habla con nosotros</a>
+      <a href="{% url 'login' %}">Iniciar sesión</a>
+      <a href="#piloto" class="btn btn-signal">
+        <span class="hide-xs">Habla con nosotros</span><span class="show-sm">Hablemos</span></a>
     </div>
   </div>
 </div>
