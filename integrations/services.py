@@ -1,6 +1,9 @@
 """Sincronización de calendarios externos (ICS) y Notion hacia CalendarEvent."""
+import ipaddress
 import json
+import logging
 import re
+import socket
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -11,8 +14,71 @@ from django.utils import timezone
 
 from agenda.models import CalendarEvent
 
+logger = logging.getLogger(__name__)
+
 SYNC_WINDOW_DAYS = 60  # solo se importan eventos entre ayer y +60 días
 FETCH_TIMEOUT = 15
+
+
+# ---------- Protección SSRF para URLs que ingresa el usuario (feeds ICS, webhooks) ----------
+
+class BlockedURLError(Exception):
+    """La URL apunta a una dirección de red interna/reservada, no se permite."""
+
+
+def _is_blocked_ip(ip):
+    if (ip.is_private or ip.is_loopback or ip.is_link_local or
+            ip.is_reserved or ip.is_multicast or ip.is_unspecified):
+        return True
+    mapped = getattr(ip, "ipv4_mapped", None)
+    if mapped is not None and _is_blocked_ip(ipaddress.ip_address(mapped)):
+        return True
+    return False
+
+
+def _is_blocked_host(hostname):
+    """True si el host no resuelve o resuelve a una IP privada/interna
+    (evita que la app haga peticiones a la red interna o a metadata de nube)."""
+    try:
+        infos = socket.getaddrinfo(hostname, None)
+    except socket.gaierror:
+        return True  # si no resuelve, más seguro bloquear que dejar pasar
+    for *_rest, sockaddr in infos:
+        try:
+            ip = ipaddress.ip_address(sockaddr[0])
+        except ValueError:
+            return True
+        if _is_blocked_ip(ip):
+            return True
+    return False
+
+
+def _assert_public_url(url):
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        raise BlockedURLError("Solo se permiten URLs http/https.")
+    if not parsed.hostname or _is_blocked_host(parsed.hostname):
+        raise BlockedURLError("Esa URL no está permitida (apunta a una red interna).")
+
+
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Revalida el host en cada salto de redirección, para que un servidor
+    externo no pueda redirigir la petición hacia una IP interna."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _assert_public_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_safe_opener = urllib.request.build_opener(_SafeRedirectHandler)
+
+
+def _safe_urlopen(req, timeout=FETCH_TIMEOUT):
+    """Como urllib.request.urlopen(), pero valida el host (y cada redirección)
+    contra rangos de red privados/internos antes de conectar."""
+    url = req.full_url if isinstance(req, urllib.request.Request) else req
+    _assert_public_url(url)
+    return _safe_opener.open(req, timeout=timeout)
 
 
 # ---------- ICS ----------
@@ -89,12 +155,14 @@ def parse_ics(text):
 
 def _fetch(url, headers=None):
     req = urllib.request.Request(url, headers=headers or {"User-Agent": "Taskhub/1.0"})
-    with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT) as resp:
+    with _safe_urlopen(req, timeout=FETCH_TIMEOUT) as resp:
         return resp.read().decode("utf-8", errors="replace")
 
 
 def _friendly_error(exc, feed):
     """Traduce errores técnicos a mensajes accionables para el usuario."""
+    if isinstance(exc, BlockedURLError):
+        return "Esa URL no está permitida: no se permiten direcciones de red internas."
     is_google = "google.com" in feed.ics_url
     if isinstance(exc, urllib.error.HTTPError):
         if exc.code in (401, 403) or (exc.code == 404 and is_google):
@@ -323,16 +391,23 @@ def send_webhook(webhook_config, text):
     """Manda un mensaje simple al webhook entrante. Slack y los conectores
     clásicos de Teams aceptan el mismo cuerpo básico {"text": ...}."""
     body = json.dumps({"text": text}).encode()
-    req = urllib.request.Request(webhook_config.url, data=body, method="POST",
-                                 headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT):
+        req = urllib.request.Request(webhook_config.url, data=body, method="POST",
+                                     headers={"Content-Type": "application/json"})
+        with _safe_urlopen(req, timeout=FETCH_TIMEOUT):
             pass
         if webhook_config.last_error:
             webhook_config.last_error = ""
             webhook_config.save(update_fields=["last_error"])
+    except BlockedURLError:
+        webhook_config.last_error = "Esa URL no está permitida (apunta a una red interna)."
+        webhook_config.save(update_fields=["last_error"])
     except Exception as exc:
-        webhook_config.last_error = str(exc)[:300]
+        # No se muestra el texto crudo de la excepción al usuario: podría
+        # usarse para reconocer la red interna (SSRF oracle). Se registra
+        # solo en el log del servidor.
+        logger.warning("Webhook send failed for user %s: %s", webhook_config.owner_id, exc)
+        webhook_config.last_error = "No se pudo enviar al webhook: revisa que la URL sea correcta."
         webhook_config.save(update_fields=["last_error"])
 
 

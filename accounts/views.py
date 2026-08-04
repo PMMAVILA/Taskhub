@@ -10,6 +10,7 @@ from datetime import timedelta
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from agenda.services import build_agenda_context
 from notifications.models import Notification, push
@@ -34,7 +35,11 @@ def login_view(request):
                 request.session["2fa_backend"] = user.backend
                 return redirect("verify_2fa")
             auth_login(request, user)
-            return redirect(request.GET.get("next") or reverse("dashboard:home"))
+            next_url = request.GET.get("next")
+            if next_url and url_has_allowed_host_and_scheme(
+                    next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+                return redirect(next_url)
+            return redirect(reverse("dashboard:home"))
         error = True
     return render(request, "accounts/login.html", {"error": error})
 
