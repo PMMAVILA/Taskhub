@@ -27,6 +27,15 @@ notificaciones por correo y push.
 - **Seguro**: roles por perfil, verificación en dos pasos (TOTP con código QR) y configuración por variables de entorno.
 - **Gratis de desplegar**: blueprint de Render + Postgres de Neon; un monitor de UptimeRobot la mantiene despierta y dispara la sincronización.
 
+## 📸 Capturas
+
+> Capturas tomadas con **datos de demostración inventados**; no hay información real de clientes ni de asesores.
+
+<table>
+<tr><td align="center" width="50%"><img src="docs/readme/equipo.png" alt="Tablero de equipo"><br><sub>Tablero de equipo</sub></td><td align="center" width="50%"><img src="docs/readme/carga.png" alt="Carga de trabajo por persona"><br><sub>Carga de trabajo por persona</sub></td></tr>
+<tr><td align="center" width="50%"><img src="docs/readme/recompensas.png" alt="Recompensas: puntos, insignias y ranking"><br><sub>Recompensas: puntos, insignias y ranking</sub></td><td align="center" width="50%"><img src="docs/readme/reportes.png" alt="Reporte semanal con exportación"><br><sub>Reporte semanal con exportación</sub></td></tr>
+</table>
+
 ## 🧭 Cómo funciona
 
 <p align="center"><img src="docs/readme/arquitectura.svg" alt="Cómo funciona MDY TaskHub" width="100%"></p>
